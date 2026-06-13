@@ -67,8 +67,14 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'selectGame':
       return { ...state, currentGame: action.gameId, gameMode: action.mode, shouldShowAdAfterRound: false };
     case 'advanceTurn':
+      if (state.players.length === 0) {
+        return state;
+      }
       return { ...state, currentPlayerIndex: getNextPlayerIndex(state.currentPlayerIndex, state.players) };
     case 'finishRound': {
+      if (!state.players.includes(action.penaltyPlayer)) {
+        return state;
+      }
       const round = finishRoundState({
         completedRoundCount: state.completedRoundCount,
         penaltyCounts: state.penaltyCounts,
