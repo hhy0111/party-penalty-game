@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { PrimaryActionButton } from '@/components/PrimaryActionButton';
@@ -19,15 +19,38 @@ function getRandomGameId(currentGame: GameId | null): GameId {
 export function AdBreakScreen() {
   const { state, dispatch } = useGameStore();
   const [isLoading, setIsLoading] = useState(false);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inFlightRef = useRef(false);
+  const isMountedRef = useRef(false);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+
+    return () => {
+      isMountedRef.current = false;
+
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
+      }
+    };
+  }, []);
 
   function handleContinue() {
-    if (isLoading) {
+    if (inFlightRef.current) {
       return;
     }
 
+    inFlightRef.current = true;
     setIsLoading(true);
 
-    setTimeout(() => {
+    timeoutRef.current = setTimeout(() => {
+      timeoutRef.current = null;
+
+      if (!isMountedRef.current) {
+        return;
+      }
+
       if (state.gameMode === 'random') {
         dispatch({ type: 'selectGame', gameId: getRandomGameId(state.currentGame), mode: 'random' });
       }

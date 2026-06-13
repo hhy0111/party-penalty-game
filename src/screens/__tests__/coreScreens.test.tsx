@@ -363,6 +363,74 @@ test('ad break continue button clears the ad flag and routes manual mode after m
   expect(router.push).toHaveBeenCalledWith('/game-list');
 });
 
+test('ad break continue button ignores double press before mock loading commits', async () => {
+  jest.useFakeTimers();
+  const { getAllByRole } = renderWithSeededState(
+    <AdBreakScreen />,
+    [
+      { type: 'selectPlayerCount', count: 4 },
+      { type: 'selectGame', gameId: 'roulette', mode: 'manual' },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+      { type: 'finishRound', penaltyPlayer: 3 },
+      { type: 'finishRound', penaltyPlayer: 4 },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+      { type: 'finishRound', penaltyPlayer: 3 },
+      { type: 'finishRound', penaltyPlayer: 4 },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+    ],
+  );
+
+  await waitFor(() => expect(getAllByRole('button')).toHaveLength(1));
+  const button = getAllByRole('button')[0];
+
+  act(() => {
+    fireEvent.press(button);
+    fireEvent.press(button);
+  });
+
+  act(() => {
+    jest.runOnlyPendingTimers();
+  });
+
+  expect(router.push).toHaveBeenCalledTimes(1);
+  expect(router.push).toHaveBeenCalledWith('/game-list');
+});
+
+test('ad break continue button does not route after unmount before mock loading completes', async () => {
+  jest.useFakeTimers();
+  const { getAllByRole, unmount } = renderWithSeededState(
+    <AdBreakScreen />,
+    [
+      { type: 'selectPlayerCount', count: 4 },
+      { type: 'selectGame', gameId: 'roulette', mode: 'manual' },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+      { type: 'finishRound', penaltyPlayer: 3 },
+      { type: 'finishRound', penaltyPlayer: 4 },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+      { type: 'finishRound', penaltyPlayer: 3 },
+      { type: 'finishRound', penaltyPlayer: 4 },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+    ],
+  );
+
+  await waitFor(() => expect(getAllByRole('button')).toHaveLength(1));
+  fireEvent.press(getAllByRole('button')[0]);
+
+  unmount();
+
+  act(() => {
+    jest.runOnlyPendingTimers();
+  });
+
+  expect(router.push).not.toHaveBeenCalled();
+});
+
 test('game list renders games from shared game data', async () => {
   const { getAllByRole } = renderWithSeededState(<GameListScreen />, [{ type: 'selectPlayerCount', count: 4 }]);
 
