@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
 import { type PropsWithChildren, type ReactElement, useEffect, useState } from 'react';
 import { fireEvent, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { type GameAction, useGameStore } from '@/store/gameStore';
+import { type GameAction, type GameState, useGameStore } from '@/store/gameStore';
 import { renderWithProviders } from '@/test/render';
 import { BarrelMonsterGameScreen } from '../BarrelMonsterGameScreen';
 import { BombPassGameScreen } from '../BombPassGameScreen';
@@ -30,6 +30,20 @@ function SeedGameState({ actions, children }: PropsWithChildren<{ actions: GameA
 
 function renderWithSeededState(ui: ReactElement, actions: GameAction[] = [{ type: 'selectPlayerCount', count: 4 }]) {
   return renderWithProviders(<SeedGameState actions={actions}>{ui}</SeedGameState>);
+}
+
+function StateCapture({ onState }: { onState: (state: GameState) => void }) {
+  const { state } = useGameStore();
+  onState(state);
+  return null;
+}
+
+function expectFinishedRoundState(state: GameState | null, penaltyPlayer: number) {
+  expect(state).toMatchObject({
+    lastPenaltyPlayer: penaltyPlayer,
+    completedRoundCount: 1,
+  });
+  expect(state?.penaltyCounts[penaltyPlayer]).toBe(1);
 }
 
 beforeEach(() => {
@@ -72,19 +86,86 @@ test('bomb pass renders holder and pass labels', async () => {
 });
 
 test('roulette finishes with a random penalty target', async () => {
-  const { getByText } = renderWithSeededState(<RouletteGameScreen />);
+  let latestState: GameState | null = null;
+  const { getByText } = renderWithSeededState(
+    <>
+      <RouletteGameScreen />
+      <StateCapture onState={(state) => {
+        latestState = state;
+      }}
+      />
+    </>,
+  );
 
   await waitFor(() => expect(getByText('돌리기')).toBeTruthy());
   fireEvent.press(getByText('돌리기'));
 
   expect(router.replace).toHaveBeenCalledWith('/result');
+  await waitFor(() => expectFinishedRoundState(latestState, 1));
 });
 
 test('crocodile danger tooth finishes the round', async () => {
-  const { getByText } = renderWithSeededState(<CrocodileGameScreen />);
+  let latestState: GameState | null = null;
+  const { getByText } = renderWithSeededState(
+    <>
+      <CrocodileGameScreen />
+      <StateCapture onState={(state) => {
+        latestState = state;
+      }}
+      />
+    </>,
+  );
 
   await waitFor(() => expect(getByText('이빨 1')).toBeTruthy());
   fireEvent.press(getByText('이빨 1'));
 
   expect(router.replace).toHaveBeenCalledWith('/result');
+  await waitFor(() => expectFinishedRoundState(latestState, 1));
+});
+
+test('barrel monster danger slot finishes the round', async () => {
+  let latestState: GameState | null = null;
+  const { getByText } = renderWithSeededState(
+    <>
+      <BarrelMonsterGameScreen />
+      <StateCapture onState={(state) => {
+        latestState = state;
+      }}
+      />
+    </>,
+  );
+
+  await waitFor(() => expect(getByText('슬롯 1')).toBeTruthy());
+  fireEvent.press(getByText('슬롯 1'));
+
+  expect(router.replace).toHaveBeenCalledWith('/result');
+  await waitFor(() => expectFinishedRoundState(latestState, 1));
+});
+
+test('bomb pass advances safely before finishing with the final holder', async () => {
+  let latestState: GameState | null = null;
+  const { getByText } = renderWithSeededState(
+    <>
+      <BombPassGameScreen />
+      <StateCapture onState={(state) => {
+        latestState = state;
+      }}
+      />
+    </>,
+    [{ type: 'selectPlayerCount', count: 2 }],
+  );
+
+  await waitFor(() => expect(getByText('4')).toBeTruthy());
+
+  fireEvent.press(getByText('넘기기'));
+
+  expect(router.replace).not.toHaveBeenCalled();
+  await waitFor(() => expect(latestState).toMatchObject({ currentPlayerIndex: 1 }));
+
+  fireEvent.press(getByText('넘기기'));
+  fireEvent.press(getByText('넘기기'));
+  fireEvent.press(getByText('넘기기'));
+
+  expect(router.replace).toHaveBeenCalledWith('/result');
+  await waitFor(() => expectFinishedRoundState(latestState, 2));
 });
