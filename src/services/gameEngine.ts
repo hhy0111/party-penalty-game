@@ -65,20 +65,15 @@ export function resolveMissionTarget(
   return getNextPlayerNumber(players[currentPlayerIndex], players);
 }
 
-function getRandomIndex(length: number, random: () => number): number {
-  const value = random();
-  return value >= 1 ? Math.floor(value) % length : Math.floor(value * length);
-}
-
 export function resolveBalanceTarget(
   choices: { A: number[]; B: number[] },
   players: number[],
   random = Math.random,
 ): number {
-  if (choices.A.length === choices.B.length) {
-    return players[getRandomIndex(players.length, random)];
+  if (choices.A.length === choices.B.length || choices.A.length === 0 || choices.B.length === 0) {
+    return pickRandomPlayer(players, random);
   }
 
   const minority = choices.A.length < choices.B.length ? choices.A : choices.B;
-  return minority[getRandomIndex(minority.length, random)];
+  return pickRandomItem(minority, random);
 }
