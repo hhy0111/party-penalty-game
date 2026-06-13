@@ -7,7 +7,7 @@ import { HugeTurnDisplay } from '@/components/HugeTurnDisplay';
 import { PrimaryActionButton } from '@/components/PrimaryActionButton';
 import { Screen } from '@/components/Screen';
 import { MISSION_CARDS, type MissionCard } from '@/data/missionCards';
-import { getNextPlayerNumber, getPreviousPlayerNumber, pickRandomPlayer, resolveMissionTarget } from '@/services/gameEngine';
+import { pickRandomPlayer, resolveMissionTarget } from '@/services/gameEngine';
 import { useGameStore } from '@/store/gameStore';
 import { colors, radius, spacing } from '@/theme/theme';
 
@@ -54,6 +54,11 @@ export function MissionCardGameScreen() {
 
     if (nextCard.action === 'pick' || nextCard.action === 'rockPaperScissors') {
       setSelectionMode(nextCard.action);
+      return;
+    }
+
+    if (nextCard.action === 'redraw') {
+      return;
     }
   };
 

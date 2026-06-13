@@ -39,9 +39,10 @@ export function KingGameScreen() {
 
   const startDraw = () => {
     const drawnKing = players[getRandomIndex(players.length)];
+    const commandStartIndex = getRandomIndex(KING_COMMANDS.length);
     setKing(drawnKing);
     setSelectionAction(null);
-    setCommands(Array.from({ length: 3 }, (_, index) => KING_COMMANDS[(getRandomIndex(KING_COMMANDS.length) + index) % KING_COMMANDS.length]));
+    setCommands(Array.from({ length: 3 }, (_, index) => KING_COMMANDS[(commandStartIndex + index) % KING_COMMANDS.length]));
   };
 
   const resolveCommand = (command: KingCommand) => {
@@ -93,19 +94,21 @@ export function KingGameScreen() {
 
         <HugeTurnDisplay label={king === null ? '대기 중' : '왕'} playerNumber={currentPlayer} accentColor={colors.yellow} />
 
-        <View style={styles.commandList}>
-          {(commands.length > 0 ? commands : KING_COMMANDS.slice(0, 3)).map((command) => (
-            <Pressable
-              key={command.id}
-              accessibilityRole="button"
-              onPress={() => resolveCommand(command)}
-              style={({ pressed }) => [styles.commandCard, pressed ? styles.pressed : null]}
-            >
-              <Text style={styles.commandTitle}>{getCommandTitle(command.action)}</Text>
-              <Text style={styles.commandDescription}>{getCommandDescription(command.action)}</Text>
-            </Pressable>
-          ))}
-        </View>
+        {king !== null ? (
+          <View style={styles.commandList}>
+            {commands.map((command) => (
+              <Pressable
+                key={command.id}
+                accessibilityRole="button"
+                onPress={() => resolveCommand(command)}
+                style={({ pressed }) => [styles.commandCard, pressed ? styles.pressed : null]}
+              >
+                <Text style={styles.commandTitle}>{getCommandTitle(command.action)}</Text>
+                <Text style={styles.commandDescription}>{getCommandDescription(command.action)}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
 
         {selectionAction ? (
           <View style={styles.playerGrid}>
