@@ -4,11 +4,18 @@ import { AdBannerMock } from '@/components/AdBannerMock';
 import { PenaltyScoreboard } from '@/components/PenaltyScoreboard';
 import { PrimaryActionButton } from '@/components/PrimaryActionButton';
 import { Screen } from '@/components/Screen';
+import { GAMES, type GameId } from '@/data/games';
 import { useGameStore } from '@/store/gameStore';
 import { colors, spacing } from '@/theme/theme';
 
+function getRandomGameId(currentGame: GameId | null): GameId {
+  const candidates = GAMES.filter((game) => game.id !== currentGame);
+  const pool = candidates.length > 0 ? candidates : GAMES;
+  return pool[Math.floor(Math.random() * pool.length)].id;
+}
+
 export function ResultScreen() {
-  const { state } = useGameStore();
+  const { state, dispatch } = useGameStore();
   const target = state.lastPenaltyPlayer;
 
   function handleNextRound() {
@@ -17,7 +24,18 @@ export function ResultScreen() {
       return;
     }
 
-    router.push(state.currentGame ? '/game-intro' : '/game-mode');
+    if (state.gameMode === 'random') {
+      dispatch({ type: 'selectGame', gameId: getRandomGameId(state.currentGame), mode: 'random' });
+      router.push('/game-intro');
+      return;
+    }
+
+    if (state.gameMode === 'manual') {
+      router.push(state.currentGame ? '/game-intro' : '/game-list');
+      return;
+    }
+
+    router.push(state.currentGame ? '/game-list' : '/game-mode');
   }
 
   function handleResetParticipants() {

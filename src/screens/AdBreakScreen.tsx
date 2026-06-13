@@ -1,22 +1,41 @@
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { PrimaryActionButton } from '@/components/PrimaryActionButton';
 import { Screen } from '@/components/Screen';
+import { GAMES, type GameId } from '@/data/games';
+import { getPostAdDestination } from '@/services/adService';
 import { useGameStore } from '@/store/gameStore';
 import { colors, spacing } from '@/theme/theme';
 
+const MOCK_AD_DELAY_MS = 600;
+
+function getRandomGameId(currentGame: GameId | null): GameId {
+  const candidates = GAMES.filter((game) => game.id !== currentGame);
+  const pool = candidates.length > 0 ? candidates : GAMES;
+  return pool[Math.floor(Math.random() * pool.length)].id;
+}
+
 export function AdBreakScreen() {
   const { state, dispatch } = useGameStore();
+  const [isLoading, setIsLoading] = useState(false);
 
   function handleContinue() {
-    dispatch({ type: 'clearAdFlag' });
-
-    if (state.gameMode === 'manual') {
-      router.push('/game-list');
+    if (isLoading) {
       return;
     }
 
-    router.push(state.gameMode === 'random' ? '/game-intro' : '/game-mode');
+    setIsLoading(true);
+
+    setTimeout(() => {
+      if (state.gameMode === 'random') {
+        dispatch({ type: 'selectGame', gameId: getRandomGameId(state.currentGame), mode: 'random' });
+      }
+
+      dispatch({ type: 'clearAdFlag' });
+
+      router.push(getPostAdDestination(state.gameMode));
+    }, MOCK_AD_DELAY_MS);
   }
 
   return (
@@ -28,7 +47,13 @@ export function AdBreakScreen() {
           <Text style={styles.body}>짧은 광고 한 번만 보고 바로 이어갈게요.</Text>
         </View>
 
-        <PrimaryActionButton title="좋아, 보고 계속하기" variant="mint" onPress={handleContinue} style={styles.button} />
+        <PrimaryActionButton
+          title={isLoading ? '광고 준비 중...' : '좋아, 보고 계속하기'}
+          variant="mint"
+          onPress={handleContinue}
+          disabled={isLoading}
+          style={styles.button}
+        />
       </View>
     </Screen>
   );

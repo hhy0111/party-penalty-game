@@ -1,6 +1,6 @@
-import { beforeEach, expect, jest, test } from '@jest/globals';
+import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
 import { type PropsWithChildren, type ReactElement, useEffect, useState } from 'react';
-import { fireEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { type GameAction, type GameState, type PenaltyLabel, useGameStore } from '@/store/gameStore';
 import { renderWithProviders } from '@/test/render';
@@ -44,6 +44,12 @@ function StateCapture({ onState }: { onState: (state: GameState) => void }) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
+
+afterEach(() => {
+  jest.useRealTimers();
 });
 
 test('age notice shows safety copy', () => {
@@ -178,6 +184,56 @@ test('result participant reset routes without clearing preferences', async () =>
   });
 });
 
+test('result next round in random mode selects a next game before routing to intro', async () => {
+  jest.spyOn(Math, 'random').mockReturnValue(0);
+  let latestState: GameState | null = null;
+  const { getAllByRole } = renderWithSeededState(
+    <>
+      <ResultScreen />
+      <StateCapture onState={(state) => {
+        latestState = state;
+      }}
+      />
+    </>,
+    [
+      { type: 'selectPlayerCount', count: 4 },
+      { type: 'selectGame', gameId: 'roulette', mode: 'random' },
+      { type: 'finishRound', penaltyPlayer: 2 },
+    ],
+  );
+
+  await waitFor(() => expect(getAllByRole('button')).toHaveLength(3));
+  fireEvent.press(getAllByRole('button')[0]);
+
+  await waitFor(() => expect(latestState).toMatchObject({ currentGame: 'crocodile', gameMode: 'random' }));
+  expect(router.push).toHaveBeenCalledWith('/game-intro');
+});
+
+test('result next round routes to ad break when the ad flag is set', async () => {
+  const { getAllByRole } = renderWithSeededState(
+    <ResultScreen />,
+    [
+      { type: 'selectPlayerCount', count: 4 },
+      { type: 'selectGame', gameId: 'roulette', mode: 'random' },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+      { type: 'finishRound', penaltyPlayer: 3 },
+      { type: 'finishRound', penaltyPlayer: 4 },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+      { type: 'finishRound', penaltyPlayer: 3 },
+      { type: 'finishRound', penaltyPlayer: 4 },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+    ],
+  );
+
+  await waitFor(() => expect(getAllByRole('button')).toHaveLength(3));
+  fireEvent.press(getAllByRole('button')[0]);
+
+  expect(router.push).toHaveBeenCalledWith('/ad-break');
+});
+
 test('ad break screen uses friendly opt-in copy', () => {
   const { getByText } = renderWithProviders(<AdBreakScreen />);
   expect(getByText('10판 달렸습니다!')).toBeTruthy();
@@ -217,6 +273,94 @@ test('ad break continue button routes after clearing the ad flag', async () => {
 
   await waitFor(() => expect(latestState).toMatchObject({ shouldShowAdAfterRound: false }));
   expect(router.push).toHaveBeenCalledWith('/game-intro');
+});
+
+test('ad break continue button shows mock loading before routing random mode', async () => {
+  jest.useFakeTimers();
+  jest.spyOn(Math, 'random').mockReturnValue(0);
+  let latestState: GameState | null = null;
+  const { getAllByRole, getByText } = renderWithSeededState(
+    <>
+      <AdBreakScreen />
+      <StateCapture onState={(state) => {
+        latestState = state;
+      }}
+      />
+    </>,
+    [
+      { type: 'selectPlayerCount', count: 4 },
+      { type: 'selectGame', gameId: 'roulette', mode: 'random' },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+      { type: 'finishRound', penaltyPlayer: 3 },
+      { type: 'finishRound', penaltyPlayer: 4 },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+      { type: 'finishRound', penaltyPlayer: 3 },
+      { type: 'finishRound', penaltyPlayer: 4 },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+    ],
+  );
+
+  await waitFor(() => expect(getAllByRole('button')).toHaveLength(1));
+  fireEvent.press(getAllByRole('button')[0]);
+
+  expect(getByText('광고 준비 중...')).toBeTruthy();
+  expect(router.push).not.toHaveBeenCalled();
+
+  act(() => {
+    jest.runOnlyPendingTimers();
+  });
+
+  await waitFor(() => expect(latestState).toMatchObject({
+    currentGame: 'crocodile',
+    gameMode: 'random',
+    shouldShowAdAfterRound: false,
+  }));
+  expect(router.push).toHaveBeenCalledWith('/game-intro');
+});
+
+test('ad break continue button clears the ad flag and routes manual mode after mock loading', async () => {
+  jest.useFakeTimers();
+  let latestState: GameState | null = null;
+  const { getAllByRole } = renderWithSeededState(
+    <>
+      <AdBreakScreen />
+      <StateCapture onState={(state) => {
+        latestState = state;
+      }}
+      />
+    </>,
+    [
+      { type: 'selectPlayerCount', count: 4 },
+      { type: 'selectGame', gameId: 'roulette', mode: 'manual' },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+      { type: 'finishRound', penaltyPlayer: 3 },
+      { type: 'finishRound', penaltyPlayer: 4 },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+      { type: 'finishRound', penaltyPlayer: 3 },
+      { type: 'finishRound', penaltyPlayer: 4 },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+    ],
+  );
+
+  await waitFor(() => expect(latestState).toMatchObject({ shouldShowAdAfterRound: true }));
+  fireEvent.press(getAllByRole('button')[0]);
+
+  act(() => {
+    jest.runOnlyPendingTimers();
+  });
+
+  await waitFor(() => expect(latestState).toMatchObject({
+    currentGame: 'roulette',
+    gameMode: 'manual',
+    shouldShowAdAfterRound: false,
+  }));
+  expect(router.push).toHaveBeenCalledWith('/game-list');
 });
 
 test('game list renders games from shared game data', async () => {
