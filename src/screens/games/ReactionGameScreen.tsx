@@ -108,11 +108,13 @@ export function ReactionGameScreen() {
       return;
     }
 
-    if (status !== 'ready' || tappedSet.has(player)) {
+    const currentTappedPlayers = tappedPlayersRef.current;
+
+    if (status !== 'ready' || currentTappedPlayers.includes(player)) {
       return;
     }
 
-    const nextTappedPlayers = [...tappedPlayers, player];
+    const nextTappedPlayers = [...currentTappedPlayers, player];
     tappedPlayersRef.current = nextTappedPlayers;
     setTappedPlayers(nextTappedPlayers);
 

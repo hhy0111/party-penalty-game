@@ -50,7 +50,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  jest.runOnlyPendingTimers();
+  act(() => {
+    jest.runOnlyPendingTimers();
+  });
   jest.useRealTimers();
   jest.restoreAllMocks();
 });
@@ -104,6 +106,35 @@ test('after signal the last participant to tap is the penalty target', async () 
   await waitFor(() => expect(getByText('지금!')).toBeTruthy());
   fireEvent.press(getByText('1번'));
   fireEvent.press(getByText('2번'));
+
+  expect(router.replace).toHaveBeenCalledWith('/result');
+  await waitFor(() => expectFinishedRoundState(latestState, 2));
+});
+
+test('rapid valid taps before an intermediate render penalize the last participant', async () => {
+  let latestState: GameState | null = null;
+  const { getByText } = renderWithSeededState(
+    <>
+      <ReactionGameScreen />
+      <StateCapture onState={(state) => {
+        latestState = state;
+      }}
+      />
+    </>,
+  );
+
+  await waitFor(() => expect(getByText('아직!')).toBeTruthy());
+
+  act(() => {
+    jest.advanceTimersByTime(1000);
+  });
+
+  await waitFor(() => expect(getByText('지금!')).toBeTruthy());
+
+  act(() => {
+    fireEvent.press(getByText('1번'));
+    fireEvent.press(getByText('2번'));
+  });
 
   expect(router.replace).toHaveBeenCalledWith('/result');
   await waitFor(() => expectFinishedRoundState(latestState, 2));
