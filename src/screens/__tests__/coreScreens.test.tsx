@@ -509,6 +509,32 @@ test('game intro sends users back when participants are missing', async () => {
   expect(router.push).toHaveBeenCalledWith('/player-count');
 });
 
+test('game intro blocks game start and routes to ad break when ad flag is set', async () => {
+  const { getByText, queryByRole, queryByText } = renderWithSeededState(<GameIntroScreen />, [
+    { type: 'selectPlayerCount', count: 4 },
+    { type: 'selectGame', gameId: 'roulette', mode: 'manual' },
+    { type: 'finishRound', penaltyPlayer: 1 },
+    { type: 'finishRound', penaltyPlayer: 2 },
+    { type: 'finishRound', penaltyPlayer: 3 },
+    { type: 'finishRound', penaltyPlayer: 4 },
+    { type: 'finishRound', penaltyPlayer: 1 },
+    { type: 'finishRound', penaltyPlayer: 2 },
+    { type: 'finishRound', penaltyPlayer: 3 },
+    { type: 'finishRound', penaltyPlayer: 4 },
+    { type: 'finishRound', penaltyPlayer: 1 },
+    { type: 'finishRound', penaltyPlayer: 2 },
+  ]);
+
+  await waitFor(() => expect(getByText('광고 확인이 필요해요')).toBeTruthy());
+  expect(queryByText('운명의 룰렛')).toBeNull();
+  expect(queryByRole('button', { name: '운명의 룰렛 시작하기' })).toBeNull();
+
+  fireEvent.press(getByText('광고 보고 계속하기'));
+
+  expect(router.push).not.toHaveBeenCalledWith('/games/roulette');
+  expect(router.push).toHaveBeenCalledWith('/ad-break');
+});
+
 test('settings screen shows preference controls and guide copy', () => {
   const { getByText } = renderWithProviders(<SettingsScreen />);
 

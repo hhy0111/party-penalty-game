@@ -34,6 +34,18 @@ export function GameIntroScreen() {
     );
   }
 
+  if (state.shouldShowAdAfterRound) {
+    return (
+      <Screen>
+        <View style={styles.fallback}>
+          <Text style={styles.title}>광고 확인이 필요해요</Text>
+          <Text style={styles.body}>10판마다 짧은 광고를 보고 계속할 수 있어요.</Text>
+          <PrimaryActionButton title="광고 보고 계속하기" variant="mint" onPress={() => router.push('/ad-break')} />
+        </View>
+      </Screen>
+    );
+  }
+
   return (
     <Screen withPadding={false}>
       <Pressable
