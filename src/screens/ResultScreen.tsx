@@ -7,13 +7,9 @@ import { Screen } from '@/components/Screen';
 import { useGameStore } from '@/store/gameStore';
 import { colors, spacing } from '@/theme/theme';
 
-type ResultScreenProps = {
-  forcedPenaltyPlayer?: number;
-};
-
-export function ResultScreen({ forcedPenaltyPlayer }: ResultScreenProps) {
+export function ResultScreen() {
   const { state } = useGameStore();
-  const target = forcedPenaltyPlayer ?? state.lastPenaltyPlayer;
+  const target = state.lastPenaltyPlayer;
 
   function handleNextRound() {
     if (state.shouldShowAdAfterRound) {
@@ -53,7 +49,7 @@ export function ResultScreen({ forcedPenaltyPlayer }: ResultScreenProps) {
     <Screen>
       <View style={styles.content}>
         <View style={styles.result}>
-          <Text style={styles.label}>벌칙 대상</Text>
+          <Text style={styles.label}>{`${state.penaltyLabel} 대상`}</Text>
           <Text style={styles.target}>{`${target}번`}</Text>
         </View>
 

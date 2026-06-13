@@ -97,10 +97,32 @@ test('game mode manual choice routes to game list', async () => {
   expect(router.push).toHaveBeenCalledWith('/game-list');
 });
 
-test('result screen emphasizes penalty target', () => {
-  const { getByText } = renderWithProviders(<ResultScreen forcedPenaltyPlayer={3} />);
+test('result screen emphasizes penalty target from completed round state', async () => {
+  const { getByText } = renderWithSeededState(<ResultScreen />, [
+    { type: 'selectPlayerCount', count: 4 },
+    { type: 'finishRound', penaltyPlayer: 3 },
+    { type: 'finishRound', penaltyPlayer: 3 },
+  ]);
+
+  await waitFor(() => expect(getByText('벌칙 대상')).toBeTruthy());
   expect(getByText('벌칙 대상')).toBeTruthy();
   expect(getByText('3번')).toBeTruthy();
+  expect(getByText('1번: 0회')).toBeTruthy();
+  expect(getByText('2번: 0회')).toBeTruthy();
+  expect(getByText('3번: 2회')).toBeTruthy();
+  expect(getByText('4번: 0회')).toBeTruthy();
+});
+
+test('result screen uses the selected penalty label', async () => {
+  const { getByText } = renderWithSeededState(<ResultScreen />, [
+    { type: 'setPenaltyLabel', label: '음료 벌칙' as PenaltyLabel },
+    { type: 'selectPlayerCount', count: 3 },
+    { type: 'finishRound', penaltyPlayer: 2 },
+  ]);
+
+  await waitFor(() => expect(getByText('음료 벌칙 대상')).toBeTruthy());
+
+  expect(getByText('2번')).toBeTruthy();
 });
 
 test('result screen shows no-session fallback without fabricating a target', () => {
@@ -163,17 +185,37 @@ test('ad break screen uses friendly opt-in copy', () => {
 });
 
 test('ad break continue button routes after clearing the ad flag', async () => {
+  let latestState: GameState | null = null;
   const { getByText } = renderWithSeededState(
-    <AdBreakScreen />,
+    <>
+      <AdBreakScreen />
+      <StateCapture onState={(state) => {
+        latestState = state;
+      }}
+      />
+    </>,
     [
       { type: 'selectPlayerCount', count: 4 },
       { type: 'selectGame', gameId: 'roulette', mode: 'random' },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+      { type: 'finishRound', penaltyPlayer: 3 },
+      { type: 'finishRound', penaltyPlayer: 4 },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+      { type: 'finishRound', penaltyPlayer: 3 },
+      { type: 'finishRound', penaltyPlayer: 4 },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
     ],
   );
 
   await waitFor(() => expect(getByText('좋아, 보고 계속하기')).toBeTruthy());
+  expect(latestState).toMatchObject({ shouldShowAdAfterRound: true });
+
   fireEvent.press(getByText('좋아, 보고 계속하기'));
 
+  await waitFor(() => expect(latestState).toMatchObject({ shouldShowAdAfterRound: false }));
   expect(router.push).toHaveBeenCalledWith('/game-intro');
 });
 
