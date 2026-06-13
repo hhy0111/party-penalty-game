@@ -11,6 +11,19 @@ describe('gameReducer', () => {
     expect(state.completedRoundCount).toBe(0);
   });
 
+  test('selecting participant count preserves user preferences', () => {
+    const withoutSound = gameReducer(initialGameState, { type: 'setSoundEnabled', enabled: false });
+    const withoutVibration = gameReducer(withoutSound, { type: 'setVibrationEnabled', enabled: false });
+    const withPenaltyLabel = gameReducer(withoutVibration, { type: 'setPenaltyLabel', label: '미션 벌칙' });
+    const state = gameReducer(withPenaltyLabel, { type: 'selectPlayerCount', count: 4 });
+
+    expect(state.players).toEqual([1, 2, 3, 4]);
+    expect(state.penaltyCounts).toEqual({ 1: 0, 2: 0, 3: 0, 4: 0 });
+    expect(state.soundEnabled).toBe(false);
+    expect(state.vibrationEnabled).toBe(false);
+    expect(state.penaltyLabel).toBe('미션 벌칙');
+  });
+
   test('game selection preserves participant counts and penalty counts', () => {
     const withPlayers = gameReducer(initialGameState, { type: 'selectPlayerCount', count: 3 });
     const withPenalty = gameReducer(withPlayers, { type: 'finishRound', penaltyPlayer: 2 });

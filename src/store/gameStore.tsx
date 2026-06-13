@@ -62,6 +62,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         selectedPlayerCount: action.count,
         players,
         penaltyCounts: createPenaltyCounts(players),
+        soundEnabled: state.soundEnabled,
+        vibrationEnabled: state.vibrationEnabled,
+        penaltyLabel: state.penaltyLabel,
       };
     }
     case 'selectGame':
