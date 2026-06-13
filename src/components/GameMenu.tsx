@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius, spacing } from '@/theme/theme';
 
@@ -61,6 +61,13 @@ export function GameMenu({
 }: GameMenuProps) {
   const [confirmingPlayers, setConfirmingPlayers] = useState(false);
   const [confirmingGame, setConfirmingGame] = useState(false);
+
+  useEffect(() => {
+    if (!visible) {
+      setConfirmingPlayers(false);
+      setConfirmingGame(false);
+    }
+  }, [visible]);
 
   const closeMenu = () => {
     setConfirmingPlayers(false);

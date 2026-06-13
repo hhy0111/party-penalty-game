@@ -5,7 +5,7 @@ type GameHeaderProps = {
   gameName: string;
   currentPlayerNumber?: number;
   nextPlayerNumber?: number;
-  onMenuPress?: () => void;
+  onMenuPress: () => void;
 };
 
 export function GameHeader({ gameName, currentPlayerNumber, nextPlayerNumber, onMenuPress }: GameHeaderProps) {

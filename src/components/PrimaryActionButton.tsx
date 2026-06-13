@@ -22,12 +22,31 @@ const variantStyles: Record<PrimaryActionButtonVariant, ViewStyle> = {
     borderColor: colors.mint,
   },
   yellow: {
-    backgroundColor: colors.surfaceStrong,
+    backgroundColor: colors.yellow,
     borderColor: colors.yellow,
   },
   ghost: {
     backgroundColor: colors.surfaceStrong,
     borderColor: colors.border,
+  },
+};
+
+const variantTextColors: Record<PrimaryActionButtonVariant, { title: string; subtitle: string }> = {
+  coral: {
+    title: colors.text,
+    subtitle: colors.background,
+  },
+  mint: {
+    title: colors.background,
+    subtitle: colors.background,
+  },
+  yellow: {
+    title: colors.background,
+    subtitle: colors.background,
+  },
+  ghost: {
+    title: colors.text,
+    subtitle: colors.mutedText,
   },
 };
 
@@ -39,6 +58,8 @@ export function PrimaryActionButton({
   disabled = false,
   style,
 }: PrimaryActionButtonProps) {
+  const textColors = variantTextColors[variant];
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -54,8 +75,8 @@ export function PrimaryActionButton({
       ]}
     >
       <View style={styles.copy}>
-        <Text style={styles.title}>{title}</Text>
-        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+        <Text style={[styles.title, { color: textColors.title }]}>{title}</Text>
+        {subtitle ? <Text style={[styles.subtitle, { color: textColors.subtitle }]}>{subtitle}</Text> : null}
       </View>
     </Pressable>
   );
@@ -74,19 +95,16 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   title: {
-    color: colors.text,
     fontSize: 20,
     fontWeight: '800',
     letterSpacing: 0,
     textAlign: 'center',
   },
   subtitle: {
-    color: colors.text,
     fontSize: 14,
     fontWeight: '600',
     letterSpacing: 0,
     textAlign: 'center',
-    opacity: 0.86,
   },
   pressed: {
     opacity: 0.82,
