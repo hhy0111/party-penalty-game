@@ -92,6 +92,21 @@ test('player count routes to game mode when selecting a count', () => {
   expect(router.push).toHaveBeenCalledWith('/game-mode');
 });
 
+test('player count screen routes only to ad break while ad gate is active', async () => {
+  const { getByText, queryByText } = renderWithSeededState(<PlayerCountScreen />, adGateActions());
+
+  await waitFor(() => expect(getByText('광고 확인이 필요해요')).toBeTruthy());
+
+  expect(getByText('10라운드마다 광고를 보고 참가자를 다시 선택할 수 있어요.')).toBeTruthy();
+  expect(queryByText('2명')).toBeNull();
+  expect(queryByText('10명')).toBeNull();
+
+  fireEvent.press(getByText('광고 보러 가기'));
+
+  expect(router.push).toHaveBeenCalledTimes(1);
+  expect(router.push).toHaveBeenCalledWith('/ad-break');
+});
+
 test('game mode screen shows random and manual choices', async () => {
   const { getByText } = renderWithSeededState(<GameModeSelectScreen />, [{ type: 'selectPlayerCount', count: 4 }]);
 

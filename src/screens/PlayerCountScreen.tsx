@@ -9,11 +9,31 @@ import { colors, spacing } from '@/theme/theme';
 const PLAYER_COUNTS = [2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
 export function PlayerCountScreen() {
-  const { dispatch } = useGameStore();
+  const { state, dispatch } = useGameStore();
 
   function handleSelectCount(count: number) {
     dispatch({ type: 'selectPlayerCount', count });
     router.push('/game-mode');
+  }
+
+  if (state.shouldShowAdAfterRound) {
+    return (
+      <Screen>
+        <View style={styles.content}>
+          <View style={styles.adGate}>
+            <Text style={styles.title}>광고 확인이 필요해요</Text>
+            <Text style={styles.body}>10라운드마다 광고를 보고 참가자를 다시 선택할 수 있어요.</Text>
+            <PrimaryActionButton
+              title="광고 보러 가기"
+              onPress={() => router.push('/ad-break')}
+              style={styles.adGateButton}
+            />
+          </View>
+
+          <AdBannerMock />
+        </View>
+      </Screen>
+    );
   }
 
   return (
@@ -71,5 +91,21 @@ const styles = StyleSheet.create({
   gridItem: {
     minWidth: '30%',
     flexGrow: 1,
+  },
+  adGate: {
+    flex: 1,
+    justifyContent: 'center',
+    gap: spacing.lg,
+  },
+  body: {
+    color: colors.mutedText,
+    fontSize: 18,
+    fontWeight: '700',
+    letterSpacing: 0,
+    lineHeight: 27,
+    textAlign: 'center',
+  },
+  adGateButton: {
+    minHeight: 72,
   },
 });
