@@ -22,6 +22,18 @@ export function GameIntroScreen() {
     );
   }
 
+  if (state.players.length === 0 || !state.selectedPlayerCount) {
+    return (
+      <Screen>
+        <View style={styles.fallback}>
+          <Text style={styles.title}>참가자를 먼저 선택해주세요.</Text>
+          <Text style={styles.body}>게임 시작 전에 인원을 선택해야 합니다.</Text>
+          <PrimaryActionButton title="참가자 선택하기" onPress={() => router.push('/player-count')} />
+        </View>
+      </Screen>
+    );
+  }
+
   return (
     <Screen withPadding={false}>
       <Pressable

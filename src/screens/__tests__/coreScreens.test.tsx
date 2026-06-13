@@ -200,6 +200,19 @@ test('game intro fallback can return to game mode', () => {
   expect(router.replace).toHaveBeenCalledWith('/game-mode');
 });
 
+test('game intro sends users back when participants are missing', async () => {
+  const { getByText, queryByText } = renderWithSeededState(<GameIntroScreen />, [
+    { type: 'selectGame', gameId: 'roulette', mode: 'manual' },
+  ]);
+
+  await waitFor(() => expect(getByText('참가자를 먼저 선택해주세요.')).toBeTruthy());
+  expect(queryByText('운명의 룰렛')).toBeNull();
+
+  fireEvent.press(getByText('참가자 선택하기'));
+
+  expect(router.push).toHaveBeenCalledWith('/player-count');
+});
+
 test('settings screen shows preference controls and guide copy', () => {
   const { getByText } = renderWithProviders(<SettingsScreen />);
 
