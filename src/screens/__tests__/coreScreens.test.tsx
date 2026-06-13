@@ -103,6 +103,15 @@ test('game mode manual choice routes to game list', async () => {
   expect(router.push).toHaveBeenCalledWith('/game-list');
 });
 
+test('game mode settings entry routes to settings', async () => {
+  const { getByText } = renderWithSeededState(<GameModeSelectScreen />, [{ type: 'selectPlayerCount', count: 4 }]);
+
+  await waitFor(() => expect(getByText('설정')).toBeTruthy());
+  fireEvent.press(getByText('설정'));
+
+  expect(router.push).toHaveBeenCalledWith('/settings');
+});
+
 test('result screen emphasizes penalty target from completed round state', async () => {
   const { getByText } = renderWithSeededState(<ResultScreen />, [
     { type: 'selectPlayerCount', count: 4 },
@@ -232,6 +241,39 @@ test('result next round routes to ad break when the ad flag is set', async () =>
   fireEvent.press(getAllByRole('button')[0]);
 
   expect(router.push).toHaveBeenCalledWith('/ad-break');
+});
+
+test('result game reselect routes to ad break without clearing the ad flag when set', async () => {
+  let latestState: GameState | null = null;
+  const { getAllByRole } = renderWithSeededState(
+    <>
+      <ResultScreen />
+      <StateCapture onState={(state) => {
+        latestState = state;
+      }}
+      />
+    </>,
+    [
+      { type: 'selectPlayerCount', count: 4 },
+      { type: 'selectGame', gameId: 'roulette', mode: 'manual' },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+      { type: 'finishRound', penaltyPlayer: 3 },
+      { type: 'finishRound', penaltyPlayer: 4 },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+      { type: 'finishRound', penaltyPlayer: 3 },
+      { type: 'finishRound', penaltyPlayer: 4 },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+    ],
+  );
+
+  await waitFor(() => expect(latestState).toMatchObject({ shouldShowAdAfterRound: true }));
+  fireEvent.press(getAllByRole('button')[1]);
+
+  expect(router.push).toHaveBeenCalledWith('/ad-break');
+  expect(latestState).toMatchObject({ shouldShowAdAfterRound: true });
 });
 
 test('ad break screen uses friendly opt-in copy', () => {

@@ -58,6 +58,7 @@ export function GameModeSelectScreen() {
               variant="yellow"
               onPress={() => router.push('/game-list')}
             />
+            <PrimaryActionButton title="설정" variant="ghost" onPress={() => router.push('/settings')} />
           </View>
         </View>
 

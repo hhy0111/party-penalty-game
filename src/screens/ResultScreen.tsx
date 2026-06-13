@@ -42,6 +42,10 @@ export function ResultScreen() {
     router.push('/player-count');
   }
 
+  function handleReselectGame() {
+    router.push(state.shouldShowAdAfterRound ? '/ad-break' : '/game-list');
+  }
+
   if (target == null) {
     return (
       <Screen>
@@ -75,7 +79,7 @@ export function ResultScreen() {
 
         <View style={styles.actions}>
           <PrimaryActionButton title="다음 판" variant="mint" onPress={handleNextRound} />
-          <PrimaryActionButton title="게임 다시 선택" variant="yellow" onPress={() => router.push('/game-list')} />
+          <PrimaryActionButton title="게임 다시 선택" variant="yellow" onPress={handleReselectGame} />
           <PrimaryActionButton title="참가자 수 다시 선택" variant="ghost" onPress={handleResetParticipants} />
         </View>
 
