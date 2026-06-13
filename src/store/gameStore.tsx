@@ -68,7 +68,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       };
     }
     case 'selectGame':
-      return { ...state, currentGame: action.gameId, gameMode: action.mode, shouldShowAdAfterRound: false };
+      return { ...state, currentGame: action.gameId, gameMode: action.mode };
     case 'advanceTurn':
       if (state.players.length === 0) {
         return state;

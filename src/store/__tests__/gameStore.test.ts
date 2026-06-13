@@ -91,6 +91,21 @@ describe('gameReducer', () => {
     expect(cleared.shouldShowAdAfterRound).toBe(false);
   });
 
+  test('game selection preserves an active ad flag until it is explicitly cleared', () => {
+    let state = gameReducer(initialGameState, { type: 'selectPlayerCount', count: 2 });
+    for (let round = 0; round < 10; round += 1) {
+      state = gameReducer(state, { type: 'finishRound', penaltyPlayer: 1 });
+    }
+
+    const selected = gameReducer(state, { type: 'selectGame', gameId: 'roulette', mode: 'manual' });
+    const cleared = gameReducer(selected, { type: 'clearAdFlag' });
+
+    expect(selected.currentGame).toBe('roulette');
+    expect(selected.gameMode).toBe('manual');
+    expect(selected.shouldShowAdAfterRound).toBe(true);
+    expect(cleared.shouldShowAdAfterRound).toBe(false);
+  });
+
   test('settings toggles and penalty label actions update preferences', () => {
     const withoutSound = gameReducer(initialGameState, { type: 'setSoundEnabled', enabled: false });
     const withoutVibration = gameReducer(withoutSound, { type: 'setVibrationEnabled', enabled: false });

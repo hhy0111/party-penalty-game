@@ -36,6 +36,22 @@ function renderWithSeededState(ui: ReactElement, actions: GameAction[]) {
   return renderWithProviders(<SeedGameState actions={actions}>{ui}</SeedGameState>);
 }
 
+function adGateActions(): GameAction[] {
+  return [
+    { type: 'selectPlayerCount', count: 4 },
+    { type: 'finishRound', penaltyPlayer: 1 },
+    { type: 'finishRound', penaltyPlayer: 2 },
+    { type: 'finishRound', penaltyPlayer: 3 },
+    { type: 'finishRound', penaltyPlayer: 4 },
+    { type: 'finishRound', penaltyPlayer: 1 },
+    { type: 'finishRound', penaltyPlayer: 2 },
+    { type: 'finishRound', penaltyPlayer: 3 },
+    { type: 'finishRound', penaltyPlayer: 4 },
+    { type: 'finishRound', penaltyPlayer: 1 },
+    { type: 'finishRound', penaltyPlayer: 2 },
+  ];
+}
+
 function StateCapture({ onState }: { onState: (state: GameState) => void }) {
   const { state } = useGameStore();
   onState(state);
@@ -110,6 +126,21 @@ test('game mode settings entry routes to settings', async () => {
   fireEvent.press(getByText('설정'));
 
   expect(router.push).toHaveBeenCalledWith('/settings');
+});
+
+test('game mode screen routes only to ad break while ad gate is active', async () => {
+  const { getByText, queryByText } = renderWithSeededState(<GameModeSelectScreen />, adGateActions());
+
+  await waitFor(() => expect(getByText('광고 확인이 필요해요')).toBeTruthy());
+
+  expect(getByText('10라운드마다 광고를 본 뒤 계속할 수 있어요.')).toBeTruthy();
+  expect(queryByText('랜덤 게임 선택')).toBeNull();
+  expect(queryByText('게임 직접 선택')).toBeNull();
+
+  fireEvent.press(getByText('광고 보러 가기'));
+
+  expect(router.push).toHaveBeenCalledTimes(1);
+  expect(router.push).toHaveBeenCalledWith('/ad-break');
 });
 
 test('result screen emphasizes penalty target from completed round state', async () => {
@@ -486,6 +517,20 @@ test('game list selects roulette and routes to intro', async () => {
   fireEvent.press(getByText('운명의 룰렛'));
 
   expect(router.push).toHaveBeenCalledWith('/game-intro');
+});
+
+test('game list routes only to ad break while ad gate is active', async () => {
+  const { getByText, queryByText } = renderWithSeededState(<GameListScreen />, adGateActions());
+
+  await waitFor(() => expect(getByText('광고 확인이 필요해요')).toBeTruthy());
+
+  expect(getByText('10라운드마다 광고를 본 뒤 게임을 다시 선택할 수 있어요.')).toBeTruthy();
+  expect(queryByText('운명의 룰렛')).toBeNull();
+
+  fireEvent.press(getByText('광고 보러 가기'));
+
+  expect(router.push).toHaveBeenCalledTimes(1);
+  expect(router.push).toHaveBeenCalledWith('/ad-break');
 });
 
 test('game intro fallback can return to game mode', () => {

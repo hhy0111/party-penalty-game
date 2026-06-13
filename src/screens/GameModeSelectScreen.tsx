@@ -20,6 +20,25 @@ export function GameModeSelectScreen() {
     router.push('/game-intro');
   }
 
+  if (state.shouldShowAdAfterRound) {
+    return (
+      <Screen>
+        <View style={styles.content}>
+          <View style={styles.main}>
+            <Text style={styles.title}>광고 확인이 필요해요</Text>
+            <Text style={styles.body}>10라운드마다 광고를 본 뒤 계속할 수 있어요.</Text>
+            <View style={styles.actions}>
+              <PrimaryActionButton title="광고 보러 가기" onPress={() => router.push('/ad-break')} />
+              <PrimaryActionButton title="설정" variant="ghost" onPress={() => router.push('/settings')} />
+            </View>
+          </View>
+
+          <AdBannerMock />
+        </View>
+      </Screen>
+    );
+  }
+
   if (state.players.length === 0) {
     return (
       <Screen>
