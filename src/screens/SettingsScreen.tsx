@@ -11,6 +11,12 @@ const PENALTY_LABEL_OPTIONS = [
   { label: '미션 벌칙', value: '미션 벌칙' as PenaltyLabel },
 ] as const;
 
+const USAGE_GUIDE_LINES = [
+  '참가자 이름 없이 번호로만 진행합니다.',
+  '게임 중 메뉴에서 참가자 수를 다시 선택할 수 있습니다.',
+  '벌칙은 음료나 미션으로 바꿔 즐길 수 있습니다.',
+] as const;
+
 export function SettingsScreen() {
   const { state, dispatch } = useGameStore();
 
@@ -68,8 +74,17 @@ export function SettingsScreen() {
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>이용 안내</Text>
+            <Text style={styles.sectionTitle}>안전 안내</Text>
             {AGE_NOTICE_LINES.map((line) => (
+              <Text key={line} style={styles.helperText}>
+                {line}
+              </Text>
+            ))}
+          </View>
+
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>이용 안내</Text>
+            {USAGE_GUIDE_LINES.map((line) => (
               <Text key={line} style={styles.helperText}>
                 {line}
               </Text>

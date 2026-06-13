@@ -71,4 +71,5 @@ test('settings screen shows preference controls and guide copy', () => {
   expect(getByText('진동')).toBeTruthy();
   expect(getByText('광고 제거 구매 영역')).toBeTruthy();
   expect(getByText('이용 안내')).toBeTruthy();
+  expect(getByText('참가자 이름 없이 번호로만 진행합니다.')).toBeTruthy();
 });
