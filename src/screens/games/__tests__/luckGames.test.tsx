@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
 import { type PropsWithChildren, type ReactElement, useEffect, useState } from 'react';
 import { fireEvent, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { triggerWarning } from '@/services/hapticsService';
 import { type GameAction, type GameState, useGameStore } from '@/store/gameStore';
 import { renderWithProviders } from '@/test/render';
 import { BarrelMonsterGameScreen } from '../BarrelMonsterGameScreen';
@@ -15,6 +16,14 @@ jest.mock('expo-router', () => ({
     replace: jest.fn(),
   },
 }));
+
+jest.mock('@/services/hapticsService', () => ({
+  shouldTriggerHaptic: jest.fn((enabled: boolean) => enabled),
+  triggerImpact: jest.fn(),
+  triggerWarning: jest.fn(),
+}));
+
+const triggerWarningMock = triggerWarning as jest.MockedFunction<typeof triggerWarning>;
 
 function SeedGameState({ actions, children }: PropsWithChildren<{ actions: GameAction[] }>) {
   const { dispatch } = useGameStore();
@@ -119,6 +128,7 @@ test('crocodile danger tooth finishes the round', async () => {
   await waitFor(() => expect(getByText('이빨 1')).toBeTruthy());
   fireEvent.press(getByText('이빨 1'));
 
+  expect(triggerWarningMock).toHaveBeenCalledWith(true);
   expect(router.replace).toHaveBeenCalledWith('/result');
   await waitFor(() => expectFinishedRoundState(latestState, 1));
 });
@@ -138,8 +148,35 @@ test('barrel monster danger slot finishes the round', async () => {
   await waitFor(() => expect(getByText('슬롯 1')).toBeTruthy());
   fireEvent.press(getByText('슬롯 1'));
 
+  expect(triggerWarningMock).toHaveBeenCalledWith(true);
   expect(router.replace).toHaveBeenCalledWith('/result');
   await waitFor(() => expectFinishedRoundState(latestState, 1));
+});
+
+test('safe crocodile tooth does not trigger warning haptics', async () => {
+  const { getByText } = renderWithSeededState(<CrocodileGameScreen />);
+
+  await waitFor(() => expect(getByText('이빨 2')).toBeTruthy());
+  fireEvent.press(getByText('이빨 2'));
+
+  expect(triggerWarningMock).not.toHaveBeenCalled();
+  expect(router.replace).not.toHaveBeenCalled();
+});
+
+test('barrel monster passes disabled vibration setting to warning haptics', async () => {
+  const { getByText } = renderWithSeededState(
+    <BarrelMonsterGameScreen />,
+    [
+      { type: 'setVibrationEnabled', enabled: false },
+      { type: 'selectPlayerCount', count: 4 },
+    ],
+  );
+
+  await waitFor(() => expect(getByText('슬롯 1')).toBeTruthy());
+  fireEvent.press(getByText('슬롯 1'));
+
+  expect(triggerWarningMock).toHaveBeenCalledWith(false);
+  expect(router.replace).toHaveBeenCalledWith('/result');
 });
 
 test('bomb pass advances safely before finishing with the final holder', async () => {
@@ -159,6 +196,7 @@ test('bomb pass advances safely before finishing with the final holder', async (
 
   fireEvent.press(getByText('넘기기'));
 
+  expect(triggerWarningMock).not.toHaveBeenCalled();
   expect(router.replace).not.toHaveBeenCalled();
   await waitFor(() => expect(latestState).toMatchObject({ currentPlayerIndex: 1 }));
 
@@ -166,6 +204,7 @@ test('bomb pass advances safely before finishing with the final holder', async (
   fireEvent.press(getByText('넘기기'));
   fireEvent.press(getByText('넘기기'));
 
+  expect(triggerWarningMock).toHaveBeenCalledWith(true);
   expect(router.replace).toHaveBeenCalledWith('/result');
   await waitFor(() => expectFinishedRoundState(latestState, 2));
 });

@@ -6,6 +6,7 @@ import { GameMenu } from '@/components/GameMenu';
 import { HugeTurnDisplay } from '@/components/HugeTurnDisplay';
 import { PrimaryActionButton } from '@/components/PrimaryActionButton';
 import { Screen } from '@/components/Screen';
+import { triggerWarning } from '@/services/hapticsService';
 import { useGameStore } from '@/store/gameStore';
 import { colors, radius, spacing } from '@/theme/theme';
 
@@ -31,6 +32,7 @@ export function BombPassGameScreen() {
   const passBomb = () => {
     const nextRemaining = remainingPasses - 1;
     if (nextRemaining <= 0) {
+      void triggerWarning(state.vibrationEnabled);
       dispatch({ type: 'finishRound', penaltyPlayer: currentPlayer });
       router.replace('/result');
       return;
