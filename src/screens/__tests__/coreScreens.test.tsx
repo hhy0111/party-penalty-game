@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
 import { type PropsWithChildren, type ReactElement, useEffect, useState } from 'react';
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { type GameAction, type GameState, type PenaltyLabel, useGameStore } from '@/store/gameStore';
 import { renderWithProviders } from '@/test/render';
 import { AgeNoticeScreen } from '../AgeNoticeScreen';
@@ -18,6 +18,7 @@ jest.mock('expo-router', () => ({
     push: jest.fn(),
     replace: jest.fn(),
   },
+  useLocalSearchParams: jest.fn(() => ({})),
 }));
 
 function SeedGameState({ actions, children }: PropsWithChildren<{ actions: GameAction[] }>) {
@@ -61,6 +62,7 @@ function StateCapture({ onState }: { onState: (state: GameState) => void }) {
 beforeEach(() => {
   jest.clearAllMocks();
   jest.restoreAllMocks();
+  jest.mocked(useLocalSearchParams).mockReturnValue({});
   jest.useRealTimers();
 });
 
@@ -307,6 +309,40 @@ test('result game reselect routes to ad break without clearing the ad flag when 
   expect(latestState).toMatchObject({ shouldShowAdAfterRound: true });
 });
 
+test('result participant reset routes to ad break without clearing the ad flag when set', async () => {
+  let latestState: GameState | null = null;
+  const { getAllByRole } = renderWithSeededState(
+    <>
+      <ResultScreen />
+      <StateCapture onState={(state) => {
+        latestState = state;
+      }}
+      />
+    </>,
+    [
+      { type: 'selectPlayerCount', count: 4 },
+      { type: 'selectGame', gameId: 'roulette', mode: 'manual' },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+      { type: 'finishRound', penaltyPlayer: 3 },
+      { type: 'finishRound', penaltyPlayer: 4 },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+      { type: 'finishRound', penaltyPlayer: 3 },
+      { type: 'finishRound', penaltyPlayer: 4 },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+    ],
+  );
+
+  await waitFor(() => expect(latestState).toMatchObject({ shouldShowAdAfterRound: true }));
+  fireEvent.press(getAllByRole('button')[2]);
+
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/ad-break', params: { next: 'player-count' } });
+  expect(router.push).not.toHaveBeenCalledWith('/player-count');
+  expect(latestState).toMatchObject({ shouldShowAdAfterRound: true });
+});
+
 test('ad break screen uses friendly opt-in copy', () => {
   const { getByText } = renderWithProviders(<AdBreakScreen />);
   expect(getByText('10판 달렸습니다!')).toBeTruthy();
@@ -434,6 +470,45 @@ test('ad break continue button clears the ad flag and routes manual mode after m
     shouldShowAdAfterRound: false,
   }));
   expect(router.push).toHaveBeenCalledWith('/game-list');
+});
+
+test('ad break continue button clears the ad flag and routes to player count for participant reset intent', async () => {
+  jest.useFakeTimers();
+  jest.mocked(useLocalSearchParams).mockReturnValue({ next: 'player-count' });
+  let latestState: GameState | null = null;
+  const { getAllByRole } = renderWithSeededState(
+    <>
+      <AdBreakScreen />
+      <StateCapture onState={(state) => {
+        latestState = state;
+      }}
+      />
+    </>,
+    [
+      { type: 'selectPlayerCount', count: 4 },
+      { type: 'selectGame', gameId: 'roulette', mode: 'manual' },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+      { type: 'finishRound', penaltyPlayer: 3 },
+      { type: 'finishRound', penaltyPlayer: 4 },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+      { type: 'finishRound', penaltyPlayer: 3 },
+      { type: 'finishRound', penaltyPlayer: 4 },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+    ],
+  );
+
+  await waitFor(() => expect(latestState).toMatchObject({ shouldShowAdAfterRound: true }));
+  fireEvent.press(getAllByRole('button')[0]);
+
+  act(() => {
+    jest.runOnlyPendingTimers();
+  });
+
+  await waitFor(() => expect(latestState).toMatchObject({ shouldShowAdAfterRound: false }));
+  expect(router.push).toHaveBeenCalledWith('/player-count');
 });
 
 test('ad break continue button ignores double press before mock loading commits', async () => {

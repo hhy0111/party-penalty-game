@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { PrimaryActionButton } from '@/components/PrimaryActionButton';
 import { Screen } from '@/components/Screen';
 import { GAMES, type GameId } from '@/data/games';
@@ -18,6 +18,7 @@ function getRandomGameId(currentGame: GameId | null): GameId {
 
 export function AdBreakScreen() {
   const { state, dispatch } = useGameStore();
+  const { next } = useLocalSearchParams<{ next?: string }>();
   const [isLoading, setIsLoading] = useState(false);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inFlightRef = useRef(false);
@@ -48,6 +49,12 @@ export function AdBreakScreen() {
       timeoutRef.current = null;
 
       if (!isMountedRef.current) {
+        return;
+      }
+
+      if (next === 'player-count') {
+        dispatch({ type: 'clearAdFlag' });
+        router.push('/player-count');
         return;
       }
 

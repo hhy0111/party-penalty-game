@@ -39,6 +39,11 @@ export function ResultScreen() {
   }
 
   function handleResetParticipants() {
+    if (state.shouldShowAdAfterRound) {
+      router.push({ pathname: '/ad-break', params: { next: 'player-count' } });
+      return;
+    }
+
     router.push('/player-count');
   }
 
