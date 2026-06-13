@@ -10,15 +10,27 @@ export type GameId =
   | 'truthOrPenalty'
   | 'fingerFold';
 
+export type GameRoute =
+  | '/games/roulette'
+  | '/games/crocodile'
+  | '/games/barrel-monster'
+  | '/games/bomb-pass'
+  | '/games/mission-card'
+  | '/games/reaction-touch'
+  | '/games/king'
+  | '/games/balance'
+  | '/games/truth-or-penalty'
+  | '/games/finger-fold';
+
 export type GameDefinition = {
-  id: GameId;
-  name: string;
-  route: string;
-  intro: string;
-  bannerAllowedDuringGame: boolean;
+  readonly id: GameId;
+  readonly name: string;
+  readonly route: GameRoute;
+  readonly intro: string;
+  readonly bannerAllowedDuringGame: false;
 };
 
-export const GAMES: GameDefinition[] = [
+export const GAMES = Object.freeze([
   {
     id: 'roulette',
     name: '운명의 룰렛',
@@ -119,4 +131,6 @@ export const GAMES: GameDefinition[] = [
 화면을 터치하면 시작합니다.`,
     bannerAllowedDuringGame: false,
   },
-];
+] as const satisfies readonly GameDefinition[]);
+
+export type DefinedGameId = (typeof GAMES)[number]['id'];

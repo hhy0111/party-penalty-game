@@ -1,13 +1,13 @@
 export type KingCommandAction = 'pick' | 'left' | 'right' | 'randomExceptKing' | 'duelLoser';
 
 export type KingCommand = {
-  id: string;
-  title: string;
-  description: string;
-  action: KingCommandAction;
+  readonly id: string;
+  readonly title: string;
+  readonly description: string;
+  readonly action: KingCommandAction;
 };
 
-export const KING_COMMANDS: KingCommand[] = [
+export const KING_COMMANDS = Object.freeze([
   {
     id: 'pick-one',
     title: '한 명 지목',
@@ -38,4 +38,4 @@ export const KING_COMMANDS: KingCommand[] = [
     description: '왕과 간단한 대결을 해서 진 참가자가 벌칙 대상입니다.',
     action: 'duelLoser',
   },
-];
+] as const satisfies readonly KingCommand[]);

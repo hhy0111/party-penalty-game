@@ -8,13 +8,13 @@ export type MissionCardAction =
   | 'rockPaperScissors';
 
 export type MissionCard = {
-  id: string;
-  title: string;
-  description: string;
-  action: MissionCardAction;
+  readonly id: string;
+  readonly title: string;
+  readonly description: string;
+  readonly action: MissionCardAction;
 };
 
-export const MISSION_CARDS: MissionCard[] = [
+export const MISSION_CARDS = Object.freeze([
   {
     id: 'current-turn',
     title: '현재 차례가 벌칙',
@@ -57,4 +57,4 @@ export const MISSION_CARDS: MissionCard[] = [
     description: '모두 가위바위보를 해서 마지막에 진 참가자가 벌칙 대상입니다.',
     action: 'rockPaperScissors',
   },
-];
+] as const satisfies readonly MissionCard[]);
