@@ -12,12 +12,32 @@ function getRandomGame() {
 }
 
 export function GameModeSelectScreen() {
-  const { dispatch } = useGameStore();
+  const { state, dispatch } = useGameStore();
 
   function handleRandomMode() {
     const game = getRandomGame();
     dispatch({ type: 'selectGame', gameId: game.id, mode: 'random' });
     router.push('/game-intro');
+  }
+
+  if (state.players.length === 0) {
+    return (
+      <Screen>
+        <View style={styles.content}>
+          <View style={styles.main}>
+            <Text style={styles.title}>참가자 수를 먼저 선택해주세요.</Text>
+            <Text style={styles.body}>번호로만 진행하려면 참가자 수가 필요합니다.</Text>
+            <PrimaryActionButton
+              title="참가자 수 선택하기"
+              onPress={() => router.push('/player-count')}
+              style={styles.fallbackButton}
+            />
+          </View>
+
+          <AdBannerMock />
+        </View>
+      </Screen>
+    );
   }
 
   return (
@@ -64,7 +84,18 @@ const styles = StyleSheet.create({
     letterSpacing: 0,
     textAlign: 'center',
   },
+  body: {
+    color: colors.mutedText,
+    fontSize: 18,
+    fontWeight: '700',
+    letterSpacing: 0,
+    lineHeight: 27,
+    textAlign: 'center',
+  },
   actions: {
     gap: spacing.md,
+  },
+  fallbackButton: {
+    minHeight: 72,
   },
 });

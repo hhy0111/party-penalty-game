@@ -1,6 +1,8 @@
-import { expect, jest, test } from '@jest/globals';
-import { fireEvent } from '@testing-library/react-native';
+import { beforeEach, expect, jest, test } from '@jest/globals';
+import { type PropsWithChildren, type ReactElement, useEffect, useState } from 'react';
+import { fireEvent, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { type GameAction, type GameState, type PenaltyLabel, useGameStore } from '@/store/gameStore';
 import { renderWithProviders } from '@/test/render';
 import { AgeNoticeScreen } from '../AgeNoticeScreen';
 import { AdBreakScreen } from '../AdBreakScreen';
@@ -18,6 +20,32 @@ jest.mock('expo-router', () => ({
   },
 }));
 
+function SeedGameState({ actions, children }: PropsWithChildren<{ actions: GameAction[] }>) {
+  const { dispatch } = useGameStore();
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    actions.forEach((action) => dispatch(action));
+    setReady(true);
+  }, []);
+
+  return ready ? children : null;
+}
+
+function renderWithSeededState(ui: ReactElement, actions: GameAction[]) {
+  return renderWithProviders(<SeedGameState actions={actions}>{ui}</SeedGameState>);
+}
+
+function StateCapture({ onState }: { onState: (state: GameState) => void }) {
+  const { state } = useGameStore();
+  onState(state);
+  return null;
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+});
+
 test('age notice shows safety copy', () => {
   const { getByText } = renderWithProviders(<AgeNoticeScreen />);
   expect(getByText('이 앱은 벌칙 대상을 정하는 파티 게임입니다.')).toBeTruthy();
@@ -32,10 +60,41 @@ test('player count screen shows only count buttons from 2 to 10', () => {
   expect(queryByText('이름')).toBeNull();
 });
 
-test('game mode screen shows random and manual choices', () => {
-  const { getByText } = renderWithProviders(<GameModeSelectScreen />);
+test('player count routes to game mode when selecting a count', () => {
+  const { getByText } = renderWithProviders(<PlayerCountScreen />);
+
+  fireEvent.press(getByText('4명'));
+
+  expect(router.push).toHaveBeenCalledWith('/game-mode');
+});
+
+test('game mode screen shows random and manual choices', async () => {
+  const { getByText } = renderWithSeededState(<GameModeSelectScreen />, [{ type: 'selectPlayerCount', count: 4 }]);
+
+  await waitFor(() => expect(getByText('랜덤 게임 선택')).toBeTruthy());
+
   expect(getByText('랜덤 게임 선택')).toBeTruthy();
   expect(getByText('게임 직접 선택')).toBeTruthy();
+});
+
+test('game mode screen guards when participants are missing', () => {
+  const { getByText, queryByText } = renderWithProviders(<GameModeSelectScreen />);
+
+  expect(getByText('참가자 수를 먼저 선택해주세요.')).toBeTruthy();
+  expect(queryByText('랜덤 게임 선택')).toBeNull();
+
+  fireEvent.press(getByText('참가자 수 선택하기'));
+
+  expect(router.push).toHaveBeenCalledWith('/player-count');
+});
+
+test('game mode manual choice routes to game list', async () => {
+  const { getByText } = renderWithSeededState(<GameModeSelectScreen />, [{ type: 'selectPlayerCount', count: 4 }]);
+
+  await waitFor(() => expect(getByText('게임 직접 선택')).toBeTruthy());
+  fireEvent.press(getByText('게임 직접 선택'));
+
+  expect(router.push).toHaveBeenCalledWith('/game-list');
 });
 
 test('result screen emphasizes penalty target', () => {
@@ -44,16 +103,82 @@ test('result screen emphasizes penalty target', () => {
   expect(getByText('3번')).toBeTruthy();
 });
 
+test('result screen shows no-session fallback without fabricating a target', () => {
+  const { getByText, queryByText } = renderWithProviders(<ResultScreen />);
+
+  expect(getByText('결과를 표시할 참가자가 없습니다.')).toBeTruthy();
+  expect(queryByText('1번')).toBeNull();
+
+  fireEvent.press(getByText('참가자 수 선택하기'));
+
+  expect(router.push).toHaveBeenCalledWith('/player-count');
+});
+
+test('result participant reset routes without clearing preferences', async () => {
+  let latestState: GameState | null = null;
+  const { getByText } = renderWithSeededState(
+    <>
+      <ResultScreen />
+      <StateCapture onState={(state) => {
+        latestState = state;
+      }}
+      />
+    </>,
+    [
+      { type: 'setSoundEnabled', enabled: false },
+      { type: 'setVibrationEnabled', enabled: false },
+      { type: 'setPenaltyLabel', label: '음료 벌칙' as PenaltyLabel },
+      { type: 'selectPlayerCount', count: 3 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+    ],
+  );
+
+  await waitFor(() => expect(getByText('참가자 수 다시 선택')).toBeTruthy());
+  fireEvent.press(getByText('참가자 수 다시 선택'));
+
+  expect(router.push).toHaveBeenCalledWith('/player-count');
+  expect(latestState).toMatchObject({
+    selectedPlayerCount: 3,
+    soundEnabled: false,
+    vibrationEnabled: false,
+    penaltyLabel: '음료 벌칙',
+  });
+});
+
 test('ad break screen uses friendly opt-in copy', () => {
   const { getByText } = renderWithProviders(<AdBreakScreen />);
   expect(getByText('10판 달렸습니다!')).toBeTruthy();
   expect(getByText('좋아, 보고 계속하기')).toBeTruthy();
 });
 
-test('game list renders games from shared game data', () => {
-  const { getAllByRole } = renderWithProviders(<GameListScreen />);
+test('ad break continue button routes after clearing the ad flag', async () => {
+  const { getByText } = renderWithSeededState(
+    <AdBreakScreen />,
+    [
+      { type: 'selectPlayerCount', count: 4 },
+      { type: 'selectGame', gameId: 'roulette', mode: 'random' },
+    ],
+  );
 
-  expect(getAllByRole('button')).toHaveLength(10);
+  await waitFor(() => expect(getByText('좋아, 보고 계속하기')).toBeTruthy());
+  fireEvent.press(getByText('좋아, 보고 계속하기'));
+
+  expect(router.push).toHaveBeenCalledWith('/game-intro');
+});
+
+test('game list renders games from shared game data', async () => {
+  const { getAllByRole } = renderWithSeededState(<GameListScreen />, [{ type: 'selectPlayerCount', count: 4 }]);
+
+  await waitFor(() => expect(getAllByRole('button')).toHaveLength(10));
+});
+
+test('game list selects roulette and routes to intro', async () => {
+  const { getByText } = renderWithSeededState(<GameListScreen />, [{ type: 'selectPlayerCount', count: 4 }]);
+
+  await waitFor(() => expect(getByText('운명의 룰렛')).toBeTruthy());
+  fireEvent.press(getByText('운명의 룰렛'));
+
+  expect(router.push).toHaveBeenCalledWith('/game-intro');
 });
 
 test('game intro fallback can return to game mode', () => {
@@ -72,4 +197,15 @@ test('settings screen shows preference controls and guide copy', () => {
   expect(getByText('광고 제거 구매 영역')).toBeTruthy();
   expect(getByText('이용 안내')).toBeTruthy();
   expect(getByText('참가자 이름 없이 번호로만 진행합니다.')).toBeTruthy();
+});
+
+test('settings controls update toggles and penalty label choice', () => {
+  const { getByLabelText, getByRole, getByText } = renderWithProviders(<SettingsScreen />);
+
+  expect(getByLabelText('효과음').props.value).toBe(true);
+  fireEvent(getByLabelText('효과음'), 'valueChange', false);
+  expect(getByLabelText('효과음').props.value).toBe(false);
+
+  fireEvent.press(getByText('음료 벌칙'));
+  expect(getByRole('button', { name: '음료 벌칙' }).props.accessibilityState).toEqual({ selected: true });
 });

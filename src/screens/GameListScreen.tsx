@@ -8,11 +8,31 @@ import { useGameStore } from '@/store/gameStore';
 import { colors, spacing } from '@/theme/theme';
 
 export function GameListScreen() {
-  const { dispatch } = useGameStore();
+  const { state, dispatch } = useGameStore();
 
   function handleSelectGame(gameId: GameId) {
     dispatch({ type: 'selectGame', gameId, mode: 'manual' });
     router.push('/game-intro');
+  }
+
+  if (state.players.length === 0) {
+    return (
+      <Screen>
+        <View style={styles.content}>
+          <View style={styles.fallback}>
+            <Text style={styles.title}>참가자 수를 먼저 선택해주세요.</Text>
+            <Text style={styles.body}>게임을 고르기 전에 참가자 수가 필요합니다.</Text>
+            <PrimaryActionButton
+              title="참가자 수 선택하기"
+              onPress={() => router.push('/player-count')}
+              style={styles.fallbackButton}
+            />
+          </View>
+
+          <AdBannerMock />
+        </View>
+      </Screen>
+    );
   }
 
   return (
@@ -51,5 +71,21 @@ const styles = StyleSheet.create({
   list: {
     gap: spacing.sm,
     paddingBottom: spacing.md,
+  },
+  fallback: {
+    flex: 1,
+    justifyContent: 'center',
+    gap: spacing.lg,
+  },
+  body: {
+    color: colors.mutedText,
+    fontSize: 18,
+    fontWeight: '700',
+    letterSpacing: 0,
+    lineHeight: 27,
+    textAlign: 'center',
+  },
+  fallbackButton: {
+    minHeight: 72,
   },
 });

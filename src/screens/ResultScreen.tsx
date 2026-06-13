@@ -12,8 +12,8 @@ type ResultScreenProps = {
 };
 
 export function ResultScreen({ forcedPenaltyPlayer }: ResultScreenProps) {
-  const { state, dispatch } = useGameStore();
-  const target = forcedPenaltyPlayer ?? state.lastPenaltyPlayer ?? state.players[0] ?? 1;
+  const { state } = useGameStore();
+  const target = forcedPenaltyPlayer ?? state.lastPenaltyPlayer ?? state.players[0];
 
   function handleNextRound() {
     if (state.shouldShowAdAfterRound) {
@@ -25,8 +25,28 @@ export function ResultScreen({ forcedPenaltyPlayer }: ResultScreenProps) {
   }
 
   function handleResetParticipants() {
-    dispatch({ type: 'resetSession' });
     router.push('/player-count');
+  }
+
+  if (target === undefined) {
+    return (
+      <Screen>
+        <View style={styles.content}>
+          <View style={styles.result}>
+            <Text style={styles.fallbackTitle}>결과를 표시할 참가자가 없습니다.</Text>
+            <Text style={styles.fallbackBody}>참가자 수를 선택한 뒤 게임을 진행해주세요.</Text>
+          </View>
+
+          <PrimaryActionButton
+            title="참가자 수 선택하기"
+            onPress={() => router.push('/player-count')}
+            style={styles.fallbackButton}
+          />
+
+          <AdBannerMock />
+        </View>
+      </Screen>
+    );
   }
 
   return (
@@ -78,5 +98,24 @@ const styles = StyleSheet.create({
   },
   actions: {
     gap: spacing.sm,
+  },
+  fallbackTitle: {
+    color: colors.text,
+    fontSize: 28,
+    fontWeight: '900',
+    letterSpacing: 0,
+    lineHeight: 36,
+    textAlign: 'center',
+  },
+  fallbackBody: {
+    color: colors.mutedText,
+    fontSize: 18,
+    fontWeight: '700',
+    letterSpacing: 0,
+    lineHeight: 27,
+    textAlign: 'center',
+  },
+  fallbackButton: {
+    minHeight: 72,
   },
 });

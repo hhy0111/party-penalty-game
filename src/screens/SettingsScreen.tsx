@@ -30,6 +30,8 @@ export function SettingsScreen() {
             <View style={styles.settingRow}>
               <Text style={styles.settingLabel}>효과음</Text>
               <Switch
+                accessibilityLabel="효과음"
+                accessibilityHint="효과음 사용 여부를 바꿉니다."
                 value={state.soundEnabled}
                 onValueChange={(enabled) => dispatch({ type: 'setSoundEnabled', enabled })}
                 trackColor={{ false: colors.surfaceStrong, true: colors.mint }}
@@ -39,6 +41,8 @@ export function SettingsScreen() {
             <View style={styles.settingRow}>
               <Text style={styles.settingLabel}>진동</Text>
               <Switch
+                accessibilityLabel="진동"
+                accessibilityHint="진동 사용 여부를 바꿉니다."
                 value={state.vibrationEnabled}
                 onValueChange={(enabled) => dispatch({ type: 'setVibrationEnabled', enabled })}
                 trackColor={{ false: colors.surfaceStrong, true: colors.mint }}
@@ -145,7 +149,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   option: {
-    minHeight: 46,
+    minHeight: 48,
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: colors.border,

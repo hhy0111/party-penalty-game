@@ -24,7 +24,13 @@ export function GameIntroScreen() {
 
   return (
     <Screen withPadding={false}>
-      <Pressable style={styles.pressable} onPress={() => router.push(currentGame.route)}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${currentGame.name} 시작하기`}
+        accessibilityHint="선택한 게임 화면으로 이동합니다."
+        style={styles.pressable}
+        onPress={() => router.push(currentGame.route)}
+      >
         <View style={styles.intro}>
           <Text style={styles.title}>{currentGame.name}</Text>
           <Text style={styles.body}>{currentGame.intro}</Text>
