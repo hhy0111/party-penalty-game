@@ -114,6 +114,17 @@ test('result screen shows no-session fallback without fabricating a target', () 
   expect(router.push).toHaveBeenCalledWith('/player-count');
 });
 
+test('result screen does not fabricate a target before any round finishes', async () => {
+  const { getByText, queryByText } = renderWithSeededState(<ResultScreen />, [
+    { type: 'selectPlayerCount', count: 3 },
+  ]);
+
+  await waitFor(() => expect(getByText('결과를 표시할 참가자가 없습니다.')).toBeTruthy());
+
+  expect(queryByText('벌칙 대상')).toBeNull();
+  expect(queryByText('1번')).toBeNull();
+});
+
 test('result participant reset routes without clearing preferences', async () => {
   let latestState: GameState | null = null;
   const { getByText } = renderWithSeededState(

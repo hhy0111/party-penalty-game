@@ -13,7 +13,7 @@ type ResultScreenProps = {
 
 export function ResultScreen({ forcedPenaltyPlayer }: ResultScreenProps) {
   const { state } = useGameStore();
-  const target = forcedPenaltyPlayer ?? state.lastPenaltyPlayer ?? state.players[0];
+  const target = forcedPenaltyPlayer ?? state.lastPenaltyPlayer;
 
   function handleNextRound() {
     if (state.shouldShowAdAfterRound) {
@@ -28,7 +28,7 @@ export function ResultScreen({ forcedPenaltyPlayer }: ResultScreenProps) {
     router.push('/player-count');
   }
 
-  if (target === undefined) {
+  if (target == null) {
     return (
       <Screen>
         <View style={styles.content}>
