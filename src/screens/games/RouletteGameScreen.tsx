@@ -72,41 +72,50 @@ export function RouletteGameScreen() {
 
         <ActionStage testID="action-stage-roulette" variant="roulette" feedback={feedback} style={styles.visualStage}>
           <ActionHint currentPlayer={currentPlayer}>룰렛 원판을 돌려주세요</ActionHint>
-          <ActionHitZone
-            accessibilityLabel="룰렛 원판"
-            disabled={selectedPlayer !== null}
-            onPress={spinWheel}
-            style={styles.wheelButton}
-            testID="roulette-wheel"
-          >
-            <View style={styles.wheelFace}>
-              {players.map((player, index) => {
-                const angle = (index / players.length) * Math.PI * 2 - Math.PI / 2;
-                return (
-                  <View
-                    key={player}
-                    testID={selectedPlayer === player ? `roulette-selected-player-${player}` : `roulette-player-${player}`}
-                    style={[
-                      styles.wheelNumber,
-                      index % 2 === 0 ? styles.segmentCoral : styles.segmentMint,
-                      selectedPlayer === player ? styles.selectedSegment : null,
-                      {
-                        transform: [
-                          { rotate: `${angle}rad` },
-                          { translateX: WHEEL_OFFSET },
-                          { rotate: `${-angle}rad` },
-                        ],
-                      },
-                    ]}
-                  >
-                    <Text style={styles.segmentText}>{`${player}번`}</Text>
-                  </View>
-                );
-              })}
+          <View style={styles.wheelWrap}>
+            <ActionHitZone
+              accessibilityLabel="룰렛 원판"
+              disabled={selectedPlayer !== null}
+              onPress={spinWheel}
+              style={styles.wheelButton}
+              testID="roulette-wheel"
+            >
+              <View style={styles.wheelFace}>
+                {players.map((player, index) => {
+                  const angle = (index / players.length) * Math.PI * 2 - Math.PI / 2;
+                  const isSelected = selectedPlayer === player;
+                  const segmentTransform = isSelected
+                    ? [
+                        { rotate: `${angle}rad` },
+                        { translateX: WHEEL_OFFSET },
+                        { rotate: `${-angle}rad` },
+                        { scale: 1.06 },
+                      ]
+                    : [
+                        { rotate: `${angle}rad` },
+                        { translateX: WHEEL_OFFSET },
+                        { rotate: `${-angle}rad` },
+                      ];
+                  return (
+                    <View
+                      key={player}
+                      testID={isSelected ? `roulette-selected-player-${player}` : `roulette-player-${player}`}
+                      style={[
+                        styles.wheelNumber,
+                        index % 2 === 0 ? styles.segmentCoral : styles.segmentMint,
+                        isSelected ? styles.selectedSegment : null,
+                        { transform: segmentTransform },
+                      ]}
+                    >
+                      <Text style={styles.segmentText}>{`${player}번`}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            </ActionHitZone>
+            <View testID="roulette-pointer" style={styles.pointer}>
+              <Text style={styles.pointerText}>▼</Text>
             </View>
-          </ActionHitZone>
-          <View testID="roulette-pointer" style={styles.pointer}>
-            <Text style={styles.pointerText}>▼</Text>
           </View>
         </ActionStage>
       </View>
@@ -144,6 +153,11 @@ const styles = StyleSheet.create({
   visualStage: {
     flex: 1,
     minHeight: 320,
+  },
+  wheelWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
   },
   wheelButton: {
     flex: 1,
@@ -189,7 +203,6 @@ const styles = StyleSheet.create({
   },
   selectedSegment: {
     borderColor: colors.yellow,
-    transform: [{ scale: 1.06 }],
   },
   segmentText: {
     color: colors.background,
