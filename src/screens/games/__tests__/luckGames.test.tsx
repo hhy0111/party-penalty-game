@@ -307,16 +307,19 @@ test('bomb object tap advances safely before finishing with the final holder', a
   );
 
   await waitFor(() => expect(getByTestId('bomb-countdown')).toBeTruthy());
+  const bomb = getByTestId('bomb-object');
 
-  fireEvent.press(getByTestId('bomb-object'));
+  fireEvent.press(bomb);
 
   expect(triggerWarningMock).not.toHaveBeenCalled();
   expect(router.replace).not.toHaveBeenCalled();
   await waitFor(() => expect(latestState).toMatchObject({ currentPlayerIndex: 1 }));
 
-  fireEvent.press(getByTestId('bomb-object'));
-  fireEvent.press(getByTestId('bomb-object'));
-  fireEvent.press(getByTestId('bomb-object'));
+  fireEvent.press(bomb);
+  await waitFor(() => expect(latestState).toMatchObject({ currentPlayerIndex: 0 }));
+  fireEvent.press(bomb);
+  await waitFor(() => expect(latestState).toMatchObject({ currentPlayerIndex: 1 }));
+  fireEvent.press(bomb);
 
   expect(triggerWarningMock).toHaveBeenCalledWith(true);
   expect(router.replace).toHaveBeenCalledWith('/result');
@@ -343,4 +346,62 @@ test('rapid duplicate bomb object tap advances only once', async () => {
   expect(triggerWarningMock).not.toHaveBeenCalled();
   expect(router.replace).not.toHaveBeenCalled();
   await waitFor(() => expect(latestState).toMatchObject({ currentPlayerIndex: 1 }));
+});
+
+test('duplicate bomb press near warning transition advances once', async () => {
+  let latestState: GameState | null = null;
+  const { getByTestId } = renderWithSeededState(
+    <>
+      <BombPassGameScreen />
+      <StateCapture onState={(state) => {
+        latestState = state;
+      }}
+      />
+    </>,
+    [{ type: 'selectPlayerCount', count: 2 }],
+  );
+
+  await waitFor(() => expect(getByTestId('bomb-countdown')).toBeTruthy());
+
+  fireEvent.press(getByTestId('bomb-object'));
+  await waitFor(() => expect(latestState).toMatchObject({ currentPlayerIndex: 1 }));
+
+  fireEvent.press(getByTestId('bomb-object'));
+  fireEvent.press(getByTestId('bomb-object'));
+
+  expect(triggerWarningMock).not.toHaveBeenCalled();
+  expect(router.replace).not.toHaveBeenCalled();
+  await waitFor(() => expect(latestState).toMatchObject({ currentPlayerIndex: 0 }));
+});
+
+test('duplicate final bomb press does not double-finish', async () => {
+  let latestState: GameState | null = null;
+  const { getByTestId } = renderWithSeededState(
+    <>
+      <BombPassGameScreen />
+      <StateCapture onState={(state) => {
+        latestState = state;
+      }}
+      />
+    </>,
+    [{ type: 'selectPlayerCount', count: 2 }],
+  );
+
+  await waitFor(() => expect(getByTestId('bomb-countdown')).toBeTruthy());
+  const bomb = getByTestId('bomb-object');
+
+  fireEvent.press(bomb);
+  await waitFor(() => expect(latestState).toMatchObject({ currentPlayerIndex: 1 }));
+  fireEvent.press(bomb);
+  await waitFor(() => expect(latestState).toMatchObject({ currentPlayerIndex: 0 }));
+  fireEvent.press(bomb);
+  await waitFor(() => expect(latestState).toMatchObject({ currentPlayerIndex: 1 }));
+
+  fireEvent.press(bomb);
+  fireEvent.press(bomb);
+
+  expect(triggerWarningMock).toHaveBeenCalledTimes(1);
+  expect(router.replace).toHaveBeenCalledTimes(1);
+  await waitFor(() => expectFinishedRoundState(latestState, 2));
+  expect(latestState).toMatchObject({ completedRoundCount: 1 });
 });

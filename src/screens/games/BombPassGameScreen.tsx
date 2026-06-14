@@ -35,15 +35,11 @@ export function BombPassGameScreen() {
   };
 
   const passBomb = () => {
-    if (feedback === 'danger' || (isProcessingPressRef.current && remainingPasses > 2)) {
+    if (isProcessingPressRef.current) {
       return;
     }
 
     isProcessingPressRef.current = true;
-    queueMicrotask(() => {
-      isProcessingPressRef.current = false;
-    });
-
     const nextRemaining = remainingPasses - 1;
     if (nextRemaining <= 0) {
       setFeedback('danger');
@@ -56,6 +52,9 @@ export function BombPassGameScreen() {
     setFeedback(nextRemaining <= 2 ? 'active' : 'safe');
     setRemainingPasses(nextRemaining);
     dispatch({ type: 'advanceTurn' });
+    queueMicrotask(() => {
+      isProcessingPressRef.current = false;
+    });
   };
 
   if (players.length === 0) {
