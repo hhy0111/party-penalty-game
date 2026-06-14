@@ -8,7 +8,8 @@ export type ActionFeedback = 'idle' | 'safe' | 'danger' | 'active';
 type ActionStageProps = PropsWithChildren<{
   testID?: string;
   variant: GameStageVariant;
-  feedback: ActionFeedback;
+  feedback?: ActionFeedback;
+  contentStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
 }>;
 
@@ -30,8 +31,9 @@ type ActionHintProps = {
   children: ReactNode;
 };
 
-export function ActionStage({ testID, variant, feedback, style, children }: ActionStageProps) {
+export function ActionStage({ testID, variant, feedback = 'idle', contentStyle, style, children }: ActionStageProps) {
   const active = feedback === 'active' || feedback === 'safe';
+  const contentTestID = testID ? `${testID}-content` : undefined;
 
   return (
     <View testID={testID} style={styles.stageContainer}>
@@ -39,7 +41,9 @@ export function ActionStage({ testID, variant, feedback, style, children }: Acti
         <View style={styles.feedbackArea}>
           <ActionFeedbackBadge tone={feedback} label={feedbackLabel(feedback)} />
         </View>
-        <View style={styles.content}>{children}</View>
+        <View testID={contentTestID} style={[styles.content, contentStyle]}>
+          {children}
+        </View>
       </GameStage>
     </View>
   );
