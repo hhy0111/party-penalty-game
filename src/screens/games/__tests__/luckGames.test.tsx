@@ -65,33 +65,47 @@ afterEach(() => {
 });
 
 test('roulette renders turn and spin labels', async () => {
-  const { getByText } = renderWithSeededState(<RouletteGameScreen />);
+  const { getByTestId, getByText } = renderWithSeededState(<RouletteGameScreen />);
 
   await waitFor(() => expect(getByText('운명의 룰렛')).toBeTruthy());
   expect(getByText('현재 차례')).toBeTruthy();
   expect(getByText('돌리기')).toBeTruthy();
+  expect(getByTestId('game-stage-roulette')).toBeTruthy();
+  expect(getByTestId('game-effect-roulette')).toBeTruthy();
+  expect(getByTestId('game-art-roulette')).toBeTruthy();
 });
 
 test('crocodile renders current turn labels', async () => {
-  const { getByText } = renderWithSeededState(<CrocodileGameScreen />);
+  const { getByTestId, getByText } = renderWithSeededState(<CrocodileGameScreen />);
 
   await waitFor(() => expect(getByText('악어 덥석')).toBeTruthy());
   expect(getByText('현재 차례')).toBeTruthy();
+  expect(getByTestId('game-stage-crocodile')).toBeTruthy();
+  expect(getByTestId('game-effect-crocodile')).toBeTruthy();
+  expect(getByTestId('game-art-crocodile')).toBeTruthy();
 });
 
-test('barrel monster renders current turn labels', async () => {
-  const { getByText } = renderWithSeededState(<BarrelMonsterGameScreen />);
+test('barrel monster renders direct barrel slot hit zones', async () => {
+  const { getByTestId, getByText, queryByText } = renderWithSeededState(<BarrelMonsterGameScreen />);
 
   await waitFor(() => expect(getByText('술통 몬스터')).toBeTruthy());
   expect(getByText('현재 차례')).toBeTruthy();
+  expect(getByTestId('action-stage-barrel')).toBeTruthy();
+  expect(getByTestId('barrel-body')).toBeTruthy();
+  expect(getByTestId('barrel-slot-1')).toBeTruthy();
+  expect(getByTestId('barrel-slot-10')).toBeTruthy();
+  expect(queryByText('슬롯 1')).toBeNull();
 });
 
 test('bomb pass renders holder and pass labels', async () => {
-  const { getByText } = renderWithSeededState(<BombPassGameScreen />);
+  const { getByTestId, getByText } = renderWithSeededState(<BombPassGameScreen />);
 
   await waitFor(() => expect(getByText('폭탄 돌리기')).toBeTruthy());
   expect(getByText('현재 보유자')).toBeTruthy();
   expect(getByText('넘기기')).toBeTruthy();
+  expect(getByTestId('game-stage-bomb')).toBeTruthy();
+  expect(getByTestId('game-effect-bomb')).toBeTruthy();
+  expect(getByTestId('game-art-bomb')).toBeTruthy();
 });
 
 test('roulette finishes with a random penalty target', async () => {
@@ -133,9 +147,9 @@ test('crocodile danger tooth finishes the round', async () => {
   await waitFor(() => expectFinishedRoundState(latestState, 1));
 });
 
-test('barrel monster danger slot finishes the round', async () => {
+test('barrel monster danger slot inserts knife and finishes the round', async () => {
   let latestState: GameState | null = null;
-  const { getByText } = renderWithSeededState(
+  const { getByTestId } = renderWithSeededState(
     <>
       <BarrelMonsterGameScreen />
       <StateCapture onState={(state) => {
@@ -145,12 +159,35 @@ test('barrel monster danger slot finishes the round', async () => {
     </>,
   );
 
-  await waitFor(() => expect(getByText('슬롯 1')).toBeTruthy());
-  fireEvent.press(getByText('슬롯 1'));
+  await waitFor(() => expect(getByTestId('barrel-slot-1')).toBeTruthy());
+  fireEvent.press(getByTestId('barrel-slot-1'));
 
+  expect(getByTestId('barrel-knife-1')).toBeTruthy();
+  expect(getByTestId('barrel-monster-pop')).toBeTruthy();
   expect(triggerWarningMock).toHaveBeenCalledWith(true);
   expect(router.replace).toHaveBeenCalledWith('/result');
   await waitFor(() => expectFinishedRoundState(latestState, 1));
+});
+
+test('safe barrel slot advances turn and keeps inserted knife visible', async () => {
+  let latestState: GameState | null = null;
+  const { getByTestId } = renderWithSeededState(
+    <>
+      <BarrelMonsterGameScreen />
+      <StateCapture onState={(state) => {
+        latestState = state;
+      }}
+      />
+    </>,
+  );
+
+  await waitFor(() => expect(getByTestId('barrel-slot-2')).toBeTruthy());
+  fireEvent.press(getByTestId('barrel-slot-2'));
+
+  expect(getByTestId('barrel-knife-2')).toBeTruthy();
+  expect(triggerWarningMock).not.toHaveBeenCalled();
+  expect(router.replace).not.toHaveBeenCalled();
+  await waitFor(() => expect(latestState).toMatchObject({ currentPlayerIndex: 1 }));
 });
 
 test('safe crocodile tooth does not trigger warning haptics', async () => {
@@ -164,7 +201,7 @@ test('safe crocodile tooth does not trigger warning haptics', async () => {
 });
 
 test('barrel monster passes disabled vibration setting to warning haptics', async () => {
-  const { getByText } = renderWithSeededState(
+  const { getByTestId } = renderWithSeededState(
     <BarrelMonsterGameScreen />,
     [
       { type: 'setVibrationEnabled', enabled: false },
@@ -172,8 +209,8 @@ test('barrel monster passes disabled vibration setting to warning haptics', asyn
     ],
   );
 
-  await waitFor(() => expect(getByText('슬롯 1')).toBeTruthy());
-  fireEvent.press(getByText('슬롯 1'));
+  await waitFor(() => expect(getByTestId('barrel-slot-1')).toBeTruthy());
+  fireEvent.press(getByTestId('barrel-slot-1'));
 
   expect(triggerWarningMock).toHaveBeenCalledWith(false);
   expect(router.replace).toHaveBeenCalledWith('/result');
