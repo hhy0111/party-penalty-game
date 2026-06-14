@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { GameHeader } from '@/components/GameHeader';
 import { GameMenu } from '@/components/GameMenu';
+import { ActionHint, ActionHitZone, ActionStage, type ActionFeedback } from '@/components/action/ActionStage';
 import { HugeTurnDisplay } from '@/components/HugeTurnDisplay';
 import { PrimaryActionButton } from '@/components/PrimaryActionButton';
 import { Screen } from '@/components/Screen';
@@ -13,23 +14,34 @@ function getRandomIndex(length: number) {
   return Math.floor(Math.random() * length);
 }
 
+const WHEEL_DIAMETER = 240;
+const WHEEL_SEGMENT_SIZE = 52;
+const WHEEL_OFFSET = 88;
+
 export function RouletteGameScreen() {
   const { state, dispatch } = useGameStore();
   const [menuVisible, setMenuVisible] = useState(false);
+  const [feedback, setFeedback] = useState<ActionFeedback>('idle');
   const [selectedPlayer, setSelectedPlayer] = useState<number | null>(null);
+  const isSpinningRef = useRef(false);
+
   const players = state.players;
   const currentPlayer = players[state.currentPlayerIndex] ?? players[0] ?? 1;
   const nextPlayer = players[(state.currentPlayerIndex + 1) % players.length];
 
   const restartGame = () => {
     setSelectedPlayer(null);
+    setFeedback('idle');
+    isSpinningRef.current = false;
   };
 
-  const finishWithRandomPlayer = () => {
-    if (players.length === 0) {
+  const spinWheel = () => {
+    if (players.length === 0 || selectedPlayer !== null || isSpinningRef.current) {
       return;
     }
+    isSpinningRef.current = true;
     const penaltyPlayer = players[getRandomIndex(players.length)];
+    setFeedback('active');
     setSelectedPlayer(penaltyPlayer);
     dispatch({ type: 'finishRound', penaltyPlayer });
     router.replace('/result');
@@ -58,25 +70,45 @@ export function RouletteGameScreen() {
 
         <HugeTurnDisplay label="현재 차례" playerNumber={currentPlayer} accentColor={colors.yellow} />
 
-        <View style={styles.roulette}>
-          {players.map((player, index) => (
-            <View
-              key={player}
-              style={[
-                styles.segment,
-                index % 2 === 0 ? styles.segmentCoral : styles.segmentMint,
-                selectedPlayer === player ? styles.selectedSegment : null,
-              ]}
-            >
-              <Text style={styles.segmentText}>{`${player}번`}</Text>
+        <ActionStage testID="action-stage-roulette" variant="roulette" feedback={feedback} style={styles.visualStage}>
+          <ActionHint currentPlayer={currentPlayer}>룰렛 원판을 돌려주세요</ActionHint>
+          <ActionHitZone
+            accessibilityLabel="룰렛 원판"
+            disabled={selectedPlayer !== null}
+            onPress={spinWheel}
+            style={styles.wheelButton}
+            testID="roulette-wheel"
+          >
+            <View style={styles.wheelFace}>
+              {players.map((player, index) => {
+                const angle = (index / players.length) * Math.PI * 2 - Math.PI / 2;
+                return (
+                  <View
+                    key={player}
+                    testID={selectedPlayer === player ? `roulette-selected-player-${player}` : `roulette-player-${player}`}
+                    style={[
+                      styles.wheelNumber,
+                      index % 2 === 0 ? styles.segmentCoral : styles.segmentMint,
+                      selectedPlayer === player ? styles.selectedSegment : null,
+                      {
+                        transform: [
+                          { rotate: `${angle}rad` },
+                          { translateX: WHEEL_OFFSET },
+                          { rotate: `${-angle}rad` },
+                        ],
+                      },
+                    ]}
+                  >
+                    <Text style={styles.segmentText}>{`${player}번`}</Text>
+                  </View>
+                );
+              })}
             </View>
-          ))}
-          <View style={styles.pointer}>
-            <Text style={styles.pointerText}>!</Text>
+          </ActionHitZone>
+          <View testID="roulette-pointer" style={styles.pointer}>
+            <Text style={styles.pointerText}>▼</Text>
           </View>
-        </View>
-
-        <PrimaryActionButton title="돌리기" subtitle="무작위 벌칙 대상을 정해요" onPress={finishWithRandomPlayer} variant="yellow" />
+        </ActionStage>
       </View>
 
       <GameMenu
@@ -109,28 +141,45 @@ const styles = StyleSheet.create({
     letterSpacing: 0,
     textAlign: 'center',
   },
-  roulette: {
+  visualStage: {
+    flex: 1,
+    minHeight: 320,
+  },
+  wheelButton: {
     flex: 1,
     minHeight: 280,
     alignItems: 'center',
     justifyContent: 'center',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
     borderWidth: 4,
     borderColor: colors.yellow,
     borderRadius: 180,
     backgroundColor: colors.surface,
     padding: spacing.lg,
+    position: 'relative',
   },
-  segment: {
-    width: 92,
-    minHeight: 72,
+  wheelFace: {
+    width: WHEEL_DIAMETER,
+    height: WHEEL_DIAMETER,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 4,
+    borderColor: colors.text,
+    borderRadius: 999,
+    position: 'relative',
+  },
+  wheelNumber: {
+    position: 'absolute',
+    width: WHEEL_SEGMENT_SIZE,
+    height: WHEEL_SEGMENT_SIZE,
+    left: (WHEEL_DIAMETER - WHEEL_SEGMENT_SIZE) / 2,
+    top: (WHEEL_DIAMETER - WHEEL_SEGMENT_SIZE) / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.sm,
     borderWidth: 2,
     borderColor: colors.background,
-    borderRadius: radius.sm,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 2,
   },
   segmentCoral: {
     backgroundColor: colors.coral,
@@ -144,25 +193,29 @@ const styles = StyleSheet.create({
   },
   segmentText: {
     color: colors.background,
-    fontSize: 20,
+    fontSize: 16,
     fontWeight: '900',
     letterSpacing: 0,
   },
   pointer: {
     position: 'absolute',
-    width: 58,
-    height: 58,
+    left: '50%',
+    top: -12,
+    marginLeft: -14,
+    width: 28,
+    height: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 3,
+    borderRadius: 14,
+    borderWidth: 2,
     borderColor: colors.text,
-    borderRadius: 29,
     backgroundColor: colors.background,
   },
   pointerText: {
     color: colors.yellow,
-    fontSize: 34,
+    fontSize: 16,
     fontWeight: '900',
     letterSpacing: 0,
+    marginBottom: -2,
   },
 });

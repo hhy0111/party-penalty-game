@@ -64,17 +64,16 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-test('roulette renders turn and spin labels', async () => {
-  const { getByTestId, getByText } = renderWithSeededState(<RouletteGameScreen />);
+test('roulette renders a direct wheel hit zone', async () => {
+  const { getByTestId, getByText, queryByText } = renderWithSeededState(<RouletteGameScreen />);
 
   await waitFor(() => expect(getByText('운명의 룰렛')).toBeTruthy());
   expect(getByText('현재 차례')).toBeTruthy();
-  expect(getByText('돌리기')).toBeTruthy();
-  expect(getByTestId('game-stage-roulette')).toBeTruthy();
-  expect(getByTestId('game-effect-roulette')).toBeTruthy();
-  expect(getByTestId('game-art-roulette')).toBeTruthy();
+  expect(getByTestId('action-stage-roulette')).toBeTruthy();
+  expect(getByTestId('roulette-wheel')).toBeTruthy();
+  expect(getByTestId('roulette-pointer')).toBeTruthy();
+  expect(queryByText('돌리기')).toBeNull();
 });
-
 test('crocodile renders direct tooth hit zones', async () => {
   const { getByTestId, getByText, queryByText } = renderWithSeededState(<CrocodileGameScreen />);
 
@@ -110,9 +109,9 @@ test('bomb pass renders holder and pass labels', async () => {
   expect(getByTestId('game-art-bomb')).toBeTruthy();
 });
 
-test('roulette finishes with a random penalty target', async () => {
+test('roulette wheel press finishes with a random penalty target', async () => {
   let latestState: GameState | null = null;
-  const { getByText } = renderWithSeededState(
+  const { getByTestId } = renderWithSeededState(
     <>
       <RouletteGameScreen />
       <StateCapture onState={(state) => {
@@ -122,13 +121,35 @@ test('roulette finishes with a random penalty target', async () => {
     </>,
   );
 
-  await waitFor(() => expect(getByText('돌리기')).toBeTruthy());
-  fireEvent.press(getByText('돌리기'));
+  await waitFor(() => expect(getByTestId('roulette-wheel')).toBeTruthy());
+  fireEvent.press(getByTestId('roulette-wheel'));
 
+  expect(getByTestId('roulette-selected-player-1')).toBeTruthy();
   expect(router.replace).toHaveBeenCalledWith('/result');
   await waitFor(() => expectFinishedRoundState(latestState, 1));
 });
 
+
+test('rapid duplicate roulette wheel press finishes only once', async () => {
+  let latestState: GameState | null = null;
+  const { getByTestId } = renderWithSeededState(
+    <>
+      <RouletteGameScreen />
+      <StateCapture onState={(state) => {
+        latestState = state;
+      }}
+      />
+    </>,
+  );
+
+  await waitFor(() => expect(getByTestId('roulette-wheel')).toBeTruthy());
+  fireEvent.press(getByTestId('roulette-wheel'));
+  fireEvent.press(getByTestId('roulette-wheel'));
+
+  expect(router.replace).toHaveBeenCalledTimes(1);
+  await waitFor(() => expectFinishedRoundState(latestState, 1));
+  expect(latestState).toMatchObject({ completedRoundCount: 1 });
+});
 test('crocodile danger tooth closes the mouth and finishes the round', async () => {
   let latestState: GameState | null = null;
   const { getByTestId } = renderWithSeededState(
