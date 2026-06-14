@@ -25,14 +25,25 @@ test('ActionStage defaults feedback to idle when not provided', () => {
   expect(getByText('center object')).toBeTruthy();
 });
 
-test('ActionStage applies contentStyle to the content container', () => {
+test('ActionStage applies contentStyle to the content container and allows full-height content layout', () => {
   const { getByTestId } = render(
     <ActionStage testID="action-stage-style" variant="barrel" contentStyle={{ marginTop: 32 }}>
       <Text>center object</Text>
     </ActionStage>,
   );
 
-  expect(StyleSheet.flatten(getByTestId('action-stage-style-content').props.style)).toMatchObject({ marginTop: 32 });
+  const contentStyle = StyleSheet.flatten(getByTestId('action-stage-style-content').props.style);
+  expect(contentStyle).toMatchObject({ marginTop: 32, flex: 1 });
+});
+
+test('ActionStage does not render a feedback badge when feedback is idle', () => {
+  const { queryByTestId } = render(
+    <ActionStage testID="action-stage-idle" variant="barrel" feedback="idle">
+      <Text>center object</Text>
+    </ActionStage>,
+  );
+
+  expect(queryByTestId('action-stage-idle-feedback')).toBeNull();
 });
 
 test('ActionHitZone calls onPress when enabled', () => {
@@ -65,10 +76,16 @@ test('ActionFeedbackBadge and ActionHint render short Korean feedback', () => {
   const { getByText } = render(
     <>
       <ActionFeedbackBadge tone="safe" label="안전!" />
-      <ActionHint currentPlayer={3}>홈을 하나 골라주세요</ActionHint>
+      <ActionHint currentPlayer={3}>Choose one home.</ActionHint>
     </>,
   );
 
   expect(getByText('안전!')).toBeTruthy();
-  expect(getByText('3번, 홈을 하나 골라주세요')).toBeTruthy();
+  expect(getByText('3번, Choose one home.')).toBeTruthy();
+});
+
+test('ActionHint accepts text-safe children', () => {
+  const { getByText } = render(<ActionHint currentPlayer={2}>{5}</ActionHint>);
+
+  expect(getByText('2번, 5')).toBeTruthy();
 });
