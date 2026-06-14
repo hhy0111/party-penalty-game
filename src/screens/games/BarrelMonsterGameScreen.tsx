@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { GameHeader } from '@/components/GameHeader';
 import { GameMenu } from '@/components/GameMenu';
 import { HugeTurnDisplay } from '@/components/HugeTurnDisplay';
-import { ActionFeedbackBadge, ActionHint, ActionHitZone, ActionStage, type ActionFeedback } from '@/components/action/ActionStage';
+import { ActionHint, ActionHitZone, ActionStage, type ActionFeedback } from '@/components/action/ActionStage';
 import { PrimaryActionButton } from '@/components/PrimaryActionButton';
 import { Screen } from '@/components/Screen';
 import { triggerWarning } from '@/services/hapticsService';
@@ -24,6 +24,7 @@ export function BarrelMonsterGameScreen() {
   const [usedSlots, setUsedSlots] = useState<number[]>([]);
   const [feedback, setFeedback] = useState<ActionFeedback>('idle');
   const [dangerRevealed, setDangerRevealed] = useState(false);
+  const isProcessingPressRef = useRef(false);
   const players = state.players;
   const currentPlayer = players[state.currentPlayerIndex] ?? players[0] ?? 1;
   const nextPlayer = players[(state.currentPlayerIndex + 1) % players.length];
@@ -36,25 +37,35 @@ export function BarrelMonsterGameScreen() {
   };
 
   const pressSlot = (slotIndex: number) => {
+    if (isProcessingPressRef.current) {
+      return;
+    }
     if (dangerRevealed) {
       return;
     }
     if (usedSlots.includes(slotIndex)) {
       return;
     }
+    isProcessingPressRef.current = true;
 
     setUsedSlots((current) => [...current, slotIndex]);
 
-    if (slotIndex === dangerSlot) {
-      setFeedback('danger');
-      setDangerRevealed(true);
-      void triggerWarning(state.vibrationEnabled);
-      dispatch({ type: 'finishRound', penaltyPlayer: currentPlayer });
-      router.replace('/result');
-      return;
+    try {
+      if (slotIndex === dangerSlot) {
+        setFeedback('danger');
+        setDangerRevealed(true);
+        void triggerWarning(state.vibrationEnabled);
+        dispatch({ type: 'finishRound', penaltyPlayer: currentPlayer });
+        router.replace('/result');
+        return;
+      }
+      setFeedback('safe');
+      dispatch({ type: 'advanceTurn' });
+    } finally {
+      queueMicrotask(() => {
+        isProcessingPressRef.current = false;
+      });
     }
-    setFeedback('safe');
-    dispatch({ type: 'advanceTurn' });
   };
 
   if (players.length === 0) {
@@ -104,7 +115,6 @@ export function BarrelMonsterGameScreen() {
             {dangerRevealed ? <View testID="barrel-monster-pop" style={styles.monsterPop} /> : null}
           </View>
 
-          {dangerRevealed ? <ActionFeedbackBadge testID="barrel-feedback" tone="danger" label="위험!" /> : null}
         </ActionStage>
       </View>
 

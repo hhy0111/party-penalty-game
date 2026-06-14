@@ -190,6 +190,27 @@ test('safe barrel slot advances turn and keeps inserted knife visible', async ()
   await waitFor(() => expect(latestState).toMatchObject({ currentPlayerIndex: 1 }));
 });
 
+test('rapid duplicate safe slot press advances only once', async () => {
+  let latestState: GameState | null = null;
+  const { getByTestId } = renderWithSeededState(
+    <>
+      <BarrelMonsterGameScreen />
+      <StateCapture onState={(state) => {
+        latestState = state;
+      }}
+      />
+    </>,
+  );
+
+  await waitFor(() => expect(getByTestId('barrel-slot-2')).toBeTruthy());
+  fireEvent.press(getByTestId('barrel-slot-2'));
+  fireEvent.press(getByTestId('barrel-slot-2'));
+
+  expect(triggerWarningMock).not.toHaveBeenCalled();
+  expect(router.replace).not.toHaveBeenCalled();
+  await waitFor(() => expect(latestState).toMatchObject({ currentPlayerIndex: 1 }));
+});
+
 test('safe crocodile tooth does not trigger warning haptics', async () => {
   const { getByText } = renderWithSeededState(<CrocodileGameScreen />);
 
