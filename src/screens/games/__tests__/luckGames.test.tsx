@@ -75,14 +75,16 @@ test('roulette renders turn and spin labels', async () => {
   expect(getByTestId('game-art-roulette')).toBeTruthy();
 });
 
-test('crocodile renders current turn labels', async () => {
-  const { getByTestId, getByText } = renderWithSeededState(<CrocodileGameScreen />);
+test('crocodile renders direct tooth hit zones', async () => {
+  const { getByTestId, getByText, queryByText } = renderWithSeededState(<CrocodileGameScreen />);
 
   await waitFor(() => expect(getByText('악어 덥석')).toBeTruthy());
   expect(getByText('현재 차례')).toBeTruthy();
-  expect(getByTestId('game-stage-crocodile')).toBeTruthy();
-  expect(getByTestId('game-effect-crocodile')).toBeTruthy();
-  expect(getByTestId('game-art-crocodile')).toBeTruthy();
+  expect(getByTestId('action-stage-crocodile')).toBeTruthy();
+  expect(getByTestId('crocodile-mouth-open')).toBeTruthy();
+  expect(getByTestId('crocodile-tooth-1')).toBeTruthy();
+  expect(getByTestId('crocodile-tooth-12')).toBeTruthy();
+  expect(queryByText('이빨 1')).toBeNull();
 });
 
 test('barrel monster renders direct barrel slot hit zones', async () => {
@@ -127,9 +129,9 @@ test('roulette finishes with a random penalty target', async () => {
   await waitFor(() => expectFinishedRoundState(latestState, 1));
 });
 
-test('crocodile danger tooth finishes the round', async () => {
+test('crocodile danger tooth closes the mouth and finishes the round', async () => {
   let latestState: GameState | null = null;
-  const { getByText } = renderWithSeededState(
+  const { getByTestId } = renderWithSeededState(
     <>
       <CrocodileGameScreen />
       <StateCapture onState={(state) => {
@@ -139,9 +141,10 @@ test('crocodile danger tooth finishes the round', async () => {
     </>,
   );
 
-  await waitFor(() => expect(getByText('이빨 1')).toBeTruthy());
-  fireEvent.press(getByText('이빨 1'));
+  await waitFor(() => expect(getByTestId('crocodile-tooth-1')).toBeTruthy());
+  fireEvent.press(getByTestId('crocodile-tooth-1'));
 
+  expect(getByTestId('crocodile-mouth-closed')).toBeTruthy();
   expect(triggerWarningMock).toHaveBeenCalledWith(true);
   expect(router.replace).toHaveBeenCalledWith('/result');
   await waitFor(() => expectFinishedRoundState(latestState, 1));
@@ -211,14 +214,46 @@ test('rapid duplicate safe slot press advances only once', async () => {
   await waitFor(() => expect(latestState).toMatchObject({ currentPlayerIndex: 1 }));
 });
 
-test('safe crocodile tooth does not trigger warning haptics', async () => {
-  const { getByText } = renderWithSeededState(<CrocodileGameScreen />);
+test('safe crocodile tooth presses down and advances turn', async () => {
+  let latestState: GameState | null = null;
+  const { getByTestId } = renderWithSeededState(
+    <>
+      <CrocodileGameScreen />
+      <StateCapture onState={(state) => {
+        latestState = state;
+      }}
+      />
+    </>,
+  );
 
-  await waitFor(() => expect(getByText('이빨 2')).toBeTruthy());
-  fireEvent.press(getByText('이빨 2'));
+  await waitFor(() => expect(getByTestId('crocodile-tooth-2')).toBeTruthy());
+  fireEvent.press(getByTestId('crocodile-tooth-2'));
+
+  expect(getByTestId('crocodile-tooth-2-pressed')).toBeTruthy();
+  expect(triggerWarningMock).not.toHaveBeenCalled();
+  expect(router.replace).not.toHaveBeenCalled();
+  await waitFor(() => expect(latestState).toMatchObject({ currentPlayerIndex: 1 }));
+});
+
+test('rapid duplicate safe crocodile tooth press advances only once', async () => {
+  let latestState: GameState | null = null;
+  const { getByTestId } = renderWithSeededState(
+    <>
+      <CrocodileGameScreen />
+      <StateCapture onState={(state) => {
+        latestState = state;
+      }}
+      />
+    </>,
+  );
+
+  await waitFor(() => expect(getByTestId('crocodile-tooth-2')).toBeTruthy());
+  fireEvent.press(getByTestId('crocodile-tooth-2'));
+  fireEvent.press(getByTestId('crocodile-tooth-2'));
 
   expect(triggerWarningMock).not.toHaveBeenCalled();
   expect(router.replace).not.toHaveBeenCalled();
+  await waitFor(() => expect(latestState).toMatchObject({ currentPlayerIndex: 1 }));
 });
 
 test('barrel monster passes disabled vibration setting to warning haptics', async () => {

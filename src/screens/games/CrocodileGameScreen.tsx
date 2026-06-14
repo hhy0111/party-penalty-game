@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { GameHeader } from '@/components/GameHeader';
 import { GameMenu } from '@/components/GameMenu';
+import { ActionHint, ActionHitZone, ActionStage, type ActionFeedback } from '@/components/action/ActionStage';
 import { HugeTurnDisplay } from '@/components/HugeTurnDisplay';
 import { PrimaryActionButton } from '@/components/PrimaryActionButton';
 import { Screen } from '@/components/Screen';
@@ -21,6 +22,9 @@ export function CrocodileGameScreen() {
   const [menuVisible, setMenuVisible] = useState(false);
   const [dangerTooth, setDangerTooth] = useState(createDangerTooth);
   const [usedTeeth, setUsedTeeth] = useState<number[]>([]);
+  const [feedback, setFeedback] = useState<ActionFeedback>('idle');
+  const [mouthClosed, setMouthClosed] = useState(false);
+  const isProcessingPressRef = useRef(false);
   const players = state.players;
   const currentPlayer = players[state.currentPlayerIndex] ?? players[0] ?? 1;
   const nextPlayer = players[(state.currentPlayerIndex + 1) % players.length];
@@ -28,17 +32,37 @@ export function CrocodileGameScreen() {
   const restartGame = () => {
     setDangerTooth(createDangerTooth());
     setUsedTeeth([]);
+    setFeedback('idle');
+    setMouthClosed(false);
+    isProcessingPressRef.current = false;
   };
 
   const pressTooth = (toothIndex: number) => {
+    if (isProcessingPressRef.current) {
+      return;
+    }
+    if (mouthClosed) {
+      return;
+    }
+    if (usedTeeth.includes(toothIndex)) {
+      return;
+    }
+    isProcessingPressRef.current = true;
+    setUsedTeeth((current) => [...current, toothIndex]);
+
     if (toothIndex === dangerTooth) {
+      setFeedback('danger');
+      setMouthClosed(true);
       void triggerWarning(state.vibrationEnabled);
       dispatch({ type: 'finishRound', penaltyPlayer: currentPlayer });
       router.replace('/result');
       return;
     }
-    setUsedTeeth((current) => [...current, toothIndex]);
+    setFeedback('safe');
     dispatch({ type: 'advanceTurn' });
+    queueMicrotask(() => {
+      isProcessingPressRef.current = false;
+    });
   };
 
   if (players.length === 0) {
@@ -64,28 +88,35 @@ export function CrocodileGameScreen() {
 
         <HugeTurnDisplay label="현재 차례" playerNumber={currentPlayer} accentColor={colors.mint} />
 
-        <View style={styles.monster}>
-          <View style={styles.eyeRow}>
-            <View style={styles.eye} />
-            <View style={styles.eye} />
+        <ActionStage testID="action-stage-crocodile" variant="crocodile" feedback={feedback} style={styles.visualStage}>
+          <ActionHint currentPlayer={currentPlayer}>이빨 하나를 눌러주세요</ActionHint>
+
+          <View style={styles.crocodileVisual}>
+            <View style={styles.eyeRow}>
+              <View style={styles.eye} />
+              <View style={styles.eye} />
+            </View>
+            <View testID={mouthClosed ? 'crocodile-mouth-closed' : 'crocodile-mouth-open'} style={[styles.mouth, mouthClosed ? styles.mouthClosed : styles.mouthOpen]}>
+              <View style={styles.toothLayout}>
+                {Array.from({ length: TOOTH_COUNT }).map((_, index) => {
+                  const used = usedTeeth.includes(index);
+                  return (
+                    <ActionHitZone
+                      key={index}
+                      accessibilityLabel={`crocodile tooth ${index + 1}`}
+                      testID={`crocodile-tooth-${index + 1}`}
+                      onPress={() => pressTooth(index)}
+                      disabled={used || mouthClosed}
+                      style={styles.tooth}
+                    >
+                      {used ? <View testID={`crocodile-tooth-${index + 1}-pressed`} style={styles.toothPressed} /> : null}
+                    </ActionHitZone>
+                  );
+                })}
+              </View>
+            </View>
           </View>
-          <View style={styles.mouth}>
-            {Array.from({ length: TOOTH_COUNT }).map((_, index) => {
-              const used = usedTeeth.includes(index);
-              return (
-                <Pressable
-                  key={index}
-                  accessibilityRole="button"
-                  disabled={used}
-                  onPress={() => pressTooth(index)}
-                  style={({ pressed }) => [styles.tooth, used ? styles.usedTooth : null, pressed && !used ? styles.pressed : null]}
-                >
-                  <Text style={styles.toothText}>{`이빨 ${index + 1}`}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
+        </ActionStage>
       </View>
 
       <GameMenu
@@ -118,12 +149,16 @@ const styles = StyleSheet.create({
     letterSpacing: 0,
     textAlign: 'center',
   },
-  monster: {
+  visualStage: {
+    flex: 1,
+    minHeight: 320,
+  },
+  crocodileVisual: {
     flex: 1,
     minHeight: 320,
     justifyContent: 'center',
     borderWidth: 3,
-    borderColor: colors.mint,
+    borderColor: colors.border,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
     padding: spacing.md,
@@ -143,15 +178,27 @@ const styles = StyleSheet.create({
     backgroundColor: colors.yellow,
   },
   mouth: {
+    borderWidth: 5,
+    minHeight: 214,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: radius.xl,
+    padding: spacing.md,
+  },
+  mouthOpen: {
+    borderColor: colors.mint,
+    backgroundColor: colors.background,
+  },
+  mouthClosed: {
+    borderColor: colors.danger,
+    backgroundColor: 'rgba(255,54,95,0.14)',
+  },
+  toothLayout: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
     gap: spacing.sm,
-    borderWidth: 4,
     borderColor: colors.coral,
-    borderRadius: radius.lg,
-    backgroundColor: colors.background,
-    padding: spacing.md,
   },
   tooth: {
     width: 82,
@@ -163,17 +210,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     backgroundColor: colors.text,
   },
-  usedTooth: {
-    opacity: 0.35,
-  },
-  toothText: {
-    color: colors.background,
-    fontSize: 15,
-    fontWeight: '900',
-    letterSpacing: 0,
-    textAlign: 'center',
-  },
-  pressed: {
-    opacity: 0.78,
+  toothPressed: {
+    width: 12,
+    height: 12,
+    borderRadius: 999,
+    backgroundColor: colors.mint,
   },
 });
