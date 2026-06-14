@@ -98,15 +98,15 @@ test('barrel monster renders direct barrel slot hit zones', async () => {
   expect(queryByText('슬롯 1')).toBeNull();
 });
 
-test('bomb pass renders holder and pass labels', async () => {
-  const { getByTestId, getByText } = renderWithSeededState(<BombPassGameScreen />);
+test('bomb pass renders a direct bomb object', async () => {
+  const { getByTestId, getByText, queryByText } = renderWithSeededState(<BombPassGameScreen />);
 
   await waitFor(() => expect(getByText('폭탄 돌리기')).toBeTruthy());
   expect(getByText('현재 보유자')).toBeTruthy();
-  expect(getByText('넘기기')).toBeTruthy();
-  expect(getByTestId('game-stage-bomb')).toBeTruthy();
-  expect(getByTestId('game-effect-bomb')).toBeTruthy();
-  expect(getByTestId('game-art-bomb')).toBeTruthy();
+  expect(getByTestId('action-stage-bomb')).toBeTruthy();
+  expect(getByTestId('bomb-object')).toBeTruthy();
+  expect(getByTestId('bomb-countdown')).toBeTruthy();
+  expect(queryByText('넘기기')).toBeNull();
 });
 
 test('roulette wheel press finishes with a random penalty target', async () => {
@@ -293,9 +293,9 @@ test('barrel monster passes disabled vibration setting to warning haptics', asyn
   expect(router.replace).toHaveBeenCalledWith('/result');
 });
 
-test('bomb pass advances safely before finishing with the final holder', async () => {
+test('bomb object tap advances safely before finishing with the final holder', async () => {
   let latestState: GameState | null = null;
-  const { getByText } = renderWithSeededState(
+  const { getByTestId } = renderWithSeededState(
     <>
       <BombPassGameScreen />
       <StateCapture onState={(state) => {
@@ -306,19 +306,41 @@ test('bomb pass advances safely before finishing with the final holder', async (
     [{ type: 'selectPlayerCount', count: 2 }],
   );
 
-  await waitFor(() => expect(getByText('4')).toBeTruthy());
+  await waitFor(() => expect(getByTestId('bomb-countdown')).toBeTruthy());
 
-  fireEvent.press(getByText('넘기기'));
+  fireEvent.press(getByTestId('bomb-object'));
 
   expect(triggerWarningMock).not.toHaveBeenCalled();
   expect(router.replace).not.toHaveBeenCalled();
   await waitFor(() => expect(latestState).toMatchObject({ currentPlayerIndex: 1 }));
 
-  fireEvent.press(getByText('넘기기'));
-  fireEvent.press(getByText('넘기기'));
-  fireEvent.press(getByText('넘기기'));
+  fireEvent.press(getByTestId('bomb-object'));
+  fireEvent.press(getByTestId('bomb-object'));
+  fireEvent.press(getByTestId('bomb-object'));
 
   expect(triggerWarningMock).toHaveBeenCalledWith(true);
   expect(router.replace).toHaveBeenCalledWith('/result');
   await waitFor(() => expectFinishedRoundState(latestState, 2));
+});
+
+test('rapid duplicate bomb object tap advances only once', async () => {
+  let latestState: GameState | null = null;
+  const { getByTestId } = renderWithSeededState(
+    <>
+      <BombPassGameScreen />
+      <StateCapture onState={(state) => {
+        latestState = state;
+      }}
+      />
+    </>,
+    [{ type: 'selectPlayerCount', count: 2 }],
+  );
+
+  await waitFor(() => expect(getByTestId('bomb-object')).toBeTruthy());
+  fireEvent.press(getByTestId('bomb-object'));
+  fireEvent.press(getByTestId('bomb-object'));
+
+  expect(triggerWarningMock).not.toHaveBeenCalled();
+  expect(router.replace).not.toHaveBeenCalled();
+  await waitFor(() => expect(latestState).toMatchObject({ currentPlayerIndex: 1 }));
 });

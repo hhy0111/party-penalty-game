@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { GameHeader } from '@/components/GameHeader';
 import { GameMenu } from '@/components/GameMenu';
-import { HugeTurnDisplay } from '@/components/HugeTurnDisplay';
+import { ActionHint, ActionHitZone, ActionStage, type ActionFeedback } from '@/components/action/ActionStage';
 import { PrimaryActionButton } from '@/components/PrimaryActionButton';
+import { HugeTurnDisplay } from '@/components/HugeTurnDisplay';
 import { Screen } from '@/components/Screen';
 import { triggerWarning } from '@/services/hapticsService';
 import { useGameStore } from '@/store/gameStore';
@@ -21,22 +22,38 @@ export function BombPassGameScreen() {
   const { state, dispatch } = useGameStore();
   const [menuVisible, setMenuVisible] = useState(false);
   const [remainingPasses, setRemainingPasses] = useState(() => createPassCount(state.players.length));
+  const [feedback, setFeedback] = useState<ActionFeedback>('idle');
+  const isProcessingPressRef = useRef(false);
   const players = state.players;
   const currentPlayer = players[state.currentPlayerIndex] ?? players[0] ?? 1;
   const nextPlayer = players[(state.currentPlayerIndex + 1) % players.length];
 
   const restartGame = () => {
     setRemainingPasses(createPassCount(players.length));
+    setFeedback('idle');
+    isProcessingPressRef.current = false;
   };
 
   const passBomb = () => {
+    if (feedback === 'danger' || (isProcessingPressRef.current && remainingPasses > 2)) {
+      return;
+    }
+
+    isProcessingPressRef.current = true;
+    queueMicrotask(() => {
+      isProcessingPressRef.current = false;
+    });
+
     const nextRemaining = remainingPasses - 1;
     if (nextRemaining <= 0) {
+      setFeedback('danger');
       void triggerWarning(state.vibrationEnabled);
       dispatch({ type: 'finishRound', penaltyPlayer: currentPlayer });
       router.replace('/result');
       return;
     }
+
+    setFeedback(nextRemaining <= 2 ? 'active' : 'safe');
     setRemainingPasses(nextRemaining);
     dispatch({ type: 'advanceTurn' });
   };
@@ -64,15 +81,22 @@ export function BombPassGameScreen() {
 
         <HugeTurnDisplay label="현재 보유자" playerNumber={currentPlayer} accentColor={colors.coral} />
 
-        <View style={styles.bombWrap}>
-          <View style={styles.fuse} />
-          <View style={styles.bomb}>
-            <Text style={styles.bombText}>TICK</Text>
-            <Text style={styles.timerText}>{remainingPasses}</Text>
-          </View>
-        </View>
-
-        <PrimaryActionButton title="넘기기" subtitle="다음 참가자에게 폭탄을 넘겨요" onPress={passBomb} variant="coral" />
+        <ActionStage testID="action-stage-bomb" variant="bomb" feedback={feedback} style={styles.visualStage}>
+          <ActionHint currentPlayer={currentPlayer}>폭탄을 눌러 다음 사람에게 넘겨주세요</ActionHint>
+          <ActionHitZone
+            accessibilityLabel="폭탄 넘기기"
+            disabled={feedback === 'danger'}
+            onPress={passBomb}
+            style={[styles.bombButton, remainingPasses <= 2 ? styles.warningBomb : null]}
+            testID="bomb-object"
+          >
+            <View style={styles.fuse} />
+            <View style={styles.bombCore}>
+              <Text style={styles.bombText}>{remainingPasses <= 2 ? 'FAST' : 'TICK'}</Text>
+              <Text testID="bomb-countdown" style={styles.timerText}>{remainingPasses}</Text>
+            </View>
+          </ActionHitZone>
+        </ActionStage>
       </View>
 
       <GameMenu
@@ -105,11 +129,25 @@ const styles = StyleSheet.create({
     letterSpacing: 0,
     textAlign: 'center',
   },
-  bombWrap: {
+  visualStage: {
+    flex: 1,
+    minHeight: 280,
+  },
+  bombButton: {
     flex: 1,
     minHeight: 280,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 5,
+    borderRadius: 115,
+    borderColor: colors.coral,
+    gap: spacing.xs,
+    backgroundColor: colors.surface,
+    padding: spacing.lg,
+  },
+  warningBomb: {
+    borderColor: colors.danger,
+    backgroundColor: 'rgba(255, 54, 95, 0.16)',
   },
   fuse: {
     width: 18,
@@ -119,7 +157,7 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '18deg' }],
     marginBottom: -12,
   },
-  bomb: {
+  bombCore: {
     width: 230,
     height: 230,
     alignItems: 'center',
@@ -127,8 +165,8 @@ const styles = StyleSheet.create({
     borderWidth: 5,
     borderColor: colors.coral,
     borderRadius: 115,
-    backgroundColor: colors.surface,
     gap: spacing.xs,
+    backgroundColor: colors.surface,
   },
   bombText: {
     color: colors.mutedText,
@@ -144,3 +182,4 @@ const styles = StyleSheet.create({
     lineHeight: 82,
   },
 });
+
