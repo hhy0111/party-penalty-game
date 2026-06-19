@@ -324,7 +324,7 @@ test('result game reselect routes to ad break without clearing the ad flag when 
   expect(latestState).toMatchObject({ shouldShowAdAfterRound: true });
 });
 
-test('result participant reset routes to ad break without clearing the ad flag when set', async () => {
+test('result participant reset skips the ad gate and clears the ad flag when set', async () => {
   let latestState: GameState | null = null;
   const { getAllByRole } = renderWithSeededState(
     <>
@@ -353,9 +353,8 @@ test('result participant reset routes to ad break without clearing the ad flag w
   await waitFor(() => expect(latestState).toMatchObject({ shouldShowAdAfterRound: true }));
   fireEvent.press(getAllByRole('button')[2]);
 
-  expect(router.push).toHaveBeenCalledWith({ pathname: '/ad-break', params: { next: 'player-count' } });
-  expect(router.push).not.toHaveBeenCalledWith('/player-count');
-  expect(latestState).toMatchObject({ shouldShowAdAfterRound: true });
+  expect(router.push).toHaveBeenCalledWith('/player-count');
+  await waitFor(() => expect(latestState).toMatchObject({ shouldShowAdAfterRound: false }));
 });
 
 test('ad break screen uses friendly opt-in copy', () => {
@@ -427,7 +426,7 @@ test('ad break continue button shows mock loading before routing random mode', a
     ],
   );
 
-  await waitFor(() => expect(getAllByRole('button')).toHaveLength(1));
+  await waitFor(() => expect(getAllByRole('button')).toHaveLength(3));
   fireEvent.press(getAllByRole('button')[0]);
 
   expect(getByText('광고 준비 중...')).toBeTruthy();
@@ -526,6 +525,41 @@ test('ad break continue button clears the ad flag and routes to player count for
   expect(router.push).toHaveBeenCalledWith('/player-count');
 });
 
+test('ad break participant reset action leaves without showing an ad', async () => {
+  let latestState: GameState | null = null;
+  const { getAllByRole } = renderWithSeededState(
+    <>
+      <AdBreakScreen />
+      <StateCapture onState={(state) => {
+        latestState = state;
+      }}
+      />
+    </>,
+    [
+      { type: 'selectPlayerCount', count: 4 },
+      { type: 'selectGame', gameId: 'roulette', mode: 'manual' },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+      { type: 'finishRound', penaltyPlayer: 3 },
+      { type: 'finishRound', penaltyPlayer: 4 },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+      { type: 'finishRound', penaltyPlayer: 3 },
+      { type: 'finishRound', penaltyPlayer: 4 },
+      { type: 'finishRound', penaltyPlayer: 1 },
+      { type: 'finishRound', penaltyPlayer: 2 },
+    ],
+  );
+
+  await waitFor(() => expect(latestState).toMatchObject({ shouldShowAdAfterRound: true }));
+  await waitFor(() => expect(getAllByRole('button')).toHaveLength(3));
+
+  fireEvent.press(getAllByRole('button')[1]);
+
+  await waitFor(() => expect(latestState).toMatchObject({ shouldShowAdAfterRound: false }));
+  expect(router.push).toHaveBeenCalledWith('/player-count');
+});
+
 test('ad break continue button ignores double press before mock loading commits', async () => {
   jest.useFakeTimers();
   const { getAllByRole } = renderWithSeededState(
@@ -546,7 +580,7 @@ test('ad break continue button ignores double press before mock loading commits'
     ],
   );
 
-  await waitFor(() => expect(getAllByRole('button')).toHaveLength(1));
+  await waitFor(() => expect(getAllByRole('button')).toHaveLength(3));
   const button = getAllByRole('button')[0];
 
   act(() => {
@@ -582,7 +616,7 @@ test('ad break continue button does not route after unmount before mock loading 
     ],
   );
 
-  await waitFor(() => expect(getAllByRole('button')).toHaveLength(1));
+  await waitFor(() => expect(getAllByRole('button')).toHaveLength(3));
   fireEvent.press(getAllByRole('button')[0]);
 
   unmount();

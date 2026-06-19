@@ -33,11 +33,21 @@ export function GameListScreen() {
           <View style={styles.fallback}>
             <Text style={styles.title}>광고 확인이 필요해요</Text>
             <Text style={styles.body}>10라운드마다 광고를 본 뒤 게임을 다시 선택할 수 있어요.</Text>
-            <PrimaryActionButton
-              title="광고 보러 가기"
-              onPress={() => router.push('/ad-break')}
-              style={styles.fallbackButton}
-            />
+            <View style={styles.fallbackActions}>
+              <PrimaryActionButton
+                title="광고 보러 가기"
+                onPress={() => router.push('/ad-break')}
+                style={styles.fallbackButton}
+              />
+              <PrimaryActionButton
+                title="참가자 수 다시 선택"
+                variant="ghost"
+                onPress={() => {
+                  dispatch({ type: 'clearAdFlag' });
+                  router.push('/player-count');
+                }}
+              />
+            </View>
           </View>
 
           <AdBannerMock />
@@ -235,6 +245,9 @@ const styles = StyleSheet.create({
   },
   fallbackButton: {
     minHeight: 72,
+  },
+  fallbackActions: {
+    gap: spacing.sm,
   },
   pressed: {
     opacity: 0.78,

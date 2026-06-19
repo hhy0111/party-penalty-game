@@ -61,6 +61,23 @@ export function AdBreakScreen() {
     void showRewardedAd().finally(continueAfterAd);
   }
 
+  function handleReselectPlayers() {
+    if (isLoading) {
+      return;
+    }
+
+    dispatch({ type: 'clearAdFlag' });
+    router.push('/player-count');
+  }
+
+  function handleOpenSettings() {
+    if (isLoading) {
+      return;
+    }
+
+    router.push('/settings');
+  }
+
   return (
     <Screen backgroundVariant="adBreak">
       <View style={styles.content}>
@@ -70,13 +87,27 @@ export function AdBreakScreen() {
           <Text style={styles.body}>짧은 광고 한 번만 보고 바로 이어갈게요.</Text>
         </View>
 
-        <PrimaryActionButton
-          title={isLoading ? '광고 준비 중...' : '좋아, 보고 계속하기'}
-          variant="mint"
-          onPress={handleContinue}
-          disabled={isLoading}
-          style={styles.button}
-        />
+        <View style={styles.actions}>
+          <PrimaryActionButton
+            title={isLoading ? '광고 준비 중...' : '좋아, 보고 계속하기'}
+            variant="mint"
+            onPress={handleContinue}
+            disabled={isLoading}
+            style={styles.button}
+          />
+          <PrimaryActionButton
+            title="참가자 수 다시 선택"
+            variant="ghost"
+            onPress={handleReselectPlayers}
+            disabled={isLoading}
+          />
+          <PrimaryActionButton
+            title="설정"
+            variant="ghost"
+            onPress={handleOpenSettings}
+            disabled={isLoading}
+          />
+        </View>
       </View>
     </Screen>
   );
@@ -117,5 +148,8 @@ const styles = StyleSheet.create({
   },
   button: {
     minHeight: 72,
+  },
+  actions: {
+    gap: spacing.sm,
   },
 });

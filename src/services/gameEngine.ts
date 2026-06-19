@@ -1,3 +1,5 @@
+import { shouldShowRewardedAdAfterRound } from './adService';
+
 export type MissionAction = 'current' | 'left' | 'right';
 
 export type PenaltyCounts = Record<number, number>;
@@ -51,7 +53,7 @@ export function finishRoundState(input: {
       ...input.penaltyCounts,
       [input.penaltyPlayer]: (input.penaltyCounts[input.penaltyPlayer] ?? 0) + 1,
     },
-    shouldShowAdAfterRound: completedRoundCount > 3 && completedRoundCount % 10 === 0,
+    shouldShowAdAfterRound: shouldShowRewardedAdAfterRound(completedRoundCount),
   };
 }
 

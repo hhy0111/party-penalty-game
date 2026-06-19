@@ -33,3 +33,4 @@ Rebuild the weak game interactions so the app no longer feels like tapping gener
 - Latest verification artifacts: `output/playwright/reaction-equal-buttons.png`, `output/playwright/game-list-paged-app-layout.png`, and `output/web-game/shot-0.png`.
 - 2026-06-19 user-simulation review recorded in `docs/user-test-feedback-2026-06-19.md`.
 - Fixed web preview breakage caused by native AdMob imports by splitting web fallback and Android/iOS implementations.
+- Added `docs/ad-monetization-plan.md`, centralized banner/rewarded ad policy, and kept participant reset/settings paths available from the ad break.

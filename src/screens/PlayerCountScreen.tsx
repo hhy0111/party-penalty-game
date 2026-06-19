@@ -23,11 +23,18 @@ export function PlayerCountScreen() {
           <View style={styles.adGate}>
             <Text style={styles.title}>광고 확인이 필요해요</Text>
             <Text style={styles.body}>10라운드마다 광고를 보고 참가자를 다시 선택할 수 있어요.</Text>
-            <PrimaryActionButton
-              title="광고 보러 가기"
-              onPress={() => router.push('/ad-break')}
-              style={styles.adGateButton}
-            />
+            <View style={styles.adGateActions}>
+              <PrimaryActionButton
+                title="광고 보러 가기"
+                onPress={() => router.push('/ad-break')}
+                style={styles.adGateButton}
+              />
+              <PrimaryActionButton
+                title="참가자 수 다시 선택"
+                variant="ghost"
+                onPress={() => dispatch({ type: 'clearAdFlag' })}
+              />
+            </View>
           </View>
 
           <AdBannerMock />
@@ -107,5 +114,8 @@ const styles = StyleSheet.create({
   },
   adGateButton: {
     minHeight: 72,
+  },
+  adGateActions: {
+    gap: spacing.sm,
   },
 });

@@ -29,6 +29,14 @@ export function GameModeSelectScreen() {
             <Text style={styles.body}>10라운드마다 광고를 본 뒤 계속할 수 있어요.</Text>
             <View style={styles.actions}>
               <PrimaryActionButton title="광고 보러 가기" onPress={() => router.push('/ad-break')} />
+              <PrimaryActionButton
+                title="참가자 수 다시 선택"
+                variant="ghost"
+                onPress={() => {
+                  dispatch({ type: 'clearAdFlag' });
+                  router.push('/player-count');
+                }}
+              />
               <PrimaryActionButton title="설정" variant="ghost" onPress={() => router.push('/settings')} />
             </View>
           </View>
