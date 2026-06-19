@@ -13,6 +13,7 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+web-server.log
 android/app/*.jks
 android/app/build/
 android/.gradle/

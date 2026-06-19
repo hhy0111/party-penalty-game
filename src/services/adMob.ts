@@ -1,8 +1,5 @@
 import { Platform } from 'react-native';
 
-declare const require: (moduleName: string) => typeof import('react-native-google-mobile-ads');
-
-type GoogleMobileAdsModule = typeof import('react-native-google-mobile-ads');
 type AdKind = 'banner' | 'rewarded';
 type RewardedAdShowResult = 'shown' | 'simulated' | 'failed' | 'timeout';
 
@@ -23,10 +20,6 @@ const AD_ENV_KEYS: Record<AdKind, string> = {
 };
 
 const FALLBACK_AD_DELAY_MS = 600;
-const REWARDED_LOAD_TIMEOUT_MS = 10000;
-
-let cachedModule: GoogleMobileAdsModule | null | undefined;
-let initializationStarted = false;
 
 function getEnvValue(key: string): string | undefined {
   if (typeof process === 'undefined') {
@@ -56,85 +49,15 @@ export function getAdUnitId(kind: AdKind): string {
   return Platform.OS === 'ios' ? TEST_AD_UNIT_IDS[kind].ios : TEST_AD_UNIT_IDS[kind].android;
 }
 
-export function getGoogleMobileAdsModule(): GoogleMobileAdsModule | null {
-  if (!canUseNativeAds()) {
-    return null;
-  }
-
-  if (cachedModule !== undefined) {
-    return cachedModule;
-  }
-
-  try {
-    cachedModule = require('react-native-google-mobile-ads');
-  } catch {
-    cachedModule = null;
-  }
-
-  return cachedModule;
+export function getGoogleMobileAdsModule(): null {
+  return null;
 }
 
 export function initializeMobileAds(): void {
-  if (initializationStarted) {
-    return;
-  }
-
-  const ads = getGoogleMobileAdsModule();
-  if (!ads?.default) {
-    return;
-  }
-
-  initializationStarted = true;
-  void ads.default().initialize().catch(() => {
-    initializationStarted = false;
-  });
+  // Native AdMob is loaded from platform-specific Android/iOS files.
 }
 
 export async function showRewardedAd(): Promise<RewardedAdShowResult> {
-  const ads = getGoogleMobileAdsModule();
-
-  if (!ads) {
-    await wait(FALLBACK_AD_DELAY_MS);
-    return 'simulated';
-  }
-
-  return new Promise((resolve) => {
-    const rewarded = ads.RewardedAd.createForAdRequest(getAdUnitId('rewarded'), {
-      requestNonPersonalizedAdsOnly: true,
-    });
-
-    let didFinish = false;
-    const subscriptions: Array<() => void> = [];
-
-    const finish = (result: RewardedAdShowResult) => {
-      if (didFinish) {
-        return;
-      }
-
-      didFinish = true;
-      clearTimeout(timeout);
-      subscriptions.forEach((unsubscribe) => unsubscribe());
-      resolve(result);
-    };
-
-    const timeout = setTimeout(() => finish('timeout'), REWARDED_LOAD_TIMEOUT_MS);
-
-    subscriptions.push(
-      rewarded.addAdEventListener(ads.RewardedAdEventType.LOADED, () => {
-        try {
-          rewarded.show();
-        } catch {
-          finish('failed');
-        }
-      }),
-      rewarded.addAdEventListener(ads.AdEventType.CLOSED, () => finish('shown')),
-      rewarded.addAdEventListener(ads.AdEventType.ERROR, () => finish('failed')),
-    );
-
-    try {
-      rewarded.load();
-    } catch {
-      finish('failed');
-    }
-  });
+  await wait(FALLBACK_AD_DELAY_MS);
+  return 'simulated';
 }

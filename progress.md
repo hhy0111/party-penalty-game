@@ -31,3 +31,5 @@ Rebuild the weak game interactions so the app no longer feels like tapping gener
 - Converted Game List from a long scroll list into a 5-item touch-paged app list with explicit previous/next controls.
 - Constrained common screen content to a mobile app width (`maxWidth: 520`) so browser preview no longer reads like a desktop webpage.
 - Latest verification artifacts: `output/playwright/reaction-equal-buttons.png`, `output/playwright/game-list-paged-app-layout.png`, and `output/web-game/shot-0.png`.
+- 2026-06-19 user-simulation review recorded in `docs/user-test-feedback-2026-06-19.md`.
+- Fixed web preview breakage caused by native AdMob imports by splitting web fallback and Android/iOS implementations.
