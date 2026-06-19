@@ -558,7 +558,7 @@ test('ad break continue button ignores double press before mock loading commits'
     jest.runOnlyPendingTimers();
   });
 
-  expect(router.push).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
   expect(router.push).toHaveBeenCalledWith('/game-list');
 });
 
@@ -597,7 +597,16 @@ test('ad break continue button does not route after unmount before mock loading 
 test('game list renders games from shared game data', async () => {
   const { getAllByRole } = renderWithSeededState(<GameListScreen />, [{ type: 'selectPlayerCount', count: 4 }]);
 
-  await waitFor(() => expect(getAllByRole('button')).toHaveLength(10));
+  await waitFor(() => expect(getAllByRole('button')).toHaveLength(8));
+});
+
+test('game list back action returns to game mode selection', async () => {
+  const { getByLabelText } = renderWithSeededState(<GameListScreen />, [{ type: 'selectPlayerCount', count: 4 }]);
+
+  await waitFor(() => expect(getByLabelText('게임 방식 선택으로 돌아가기')).toBeTruthy());
+  fireEvent.press(getByLabelText('게임 방식 선택으로 돌아가기'));
+
+  expect(router.push).toHaveBeenCalledWith('/game-mode');
 });
 
 test('game list selects roulette and routes to intro', async () => {
@@ -607,6 +616,22 @@ test('game list selects roulette and routes to intro', async () => {
   fireEvent.press(getByText('운명의 룰렛'));
 
   expect(router.push).toHaveBeenCalledWith('/game-intro');
+});
+
+test('game list moves between touch pages', async () => {
+  const { getByLabelText, getByText, queryByText } = renderWithSeededState(<GameListScreen />, [{ type: 'selectPlayerCount', count: 4 }]);
+
+  await waitFor(() => expect(getByText('운명의 룰렛')).toBeTruthy());
+  expect(queryByText('왕 뽑기')).toBeNull();
+
+  fireEvent.press(getByLabelText('다음 게임 목록'));
+
+  await waitFor(() => expect(getByText('왕 뽑기')).toBeTruthy());
+  expect(queryByText('운명의 룰렛')).toBeNull();
+
+  fireEvent.press(getByLabelText('이전 게임 목록'));
+
+  await waitFor(() => expect(getByText('운명의 룰렛')).toBeTruthy());
 });
 
 test('game list routes only to ad break while ad gate is active', async () => {

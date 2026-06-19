@@ -105,7 +105,8 @@ test('bomb pass renders a direct bomb object', async () => {
   expect(getByText('현재 보유자')).toBeTruthy();
   expect(getByTestId('action-stage-bomb')).toBeTruthy();
   expect(getByTestId('bomb-object')).toBeTruthy();
-  expect(getByTestId('bomb-countdown')).toBeTruthy();
+  expect(getByTestId('bomb-hidden-timer')).toBeTruthy();
+  expect(getByTestId('bomb-hidden-timer').props.children).toBe('?');
   expect(queryByText('넘기기')).toBeNull();
 });
 
@@ -306,7 +307,7 @@ test('bomb object tap advances safely before finishing with the final holder', a
     [{ type: 'selectPlayerCount', count: 2 }],
   );
 
-  await waitFor(() => expect(getByTestId('bomb-countdown')).toBeTruthy());
+  await waitFor(() => expect(getByTestId('bomb-hidden-timer')).toBeTruthy());
   const bomb = getByTestId('bomb-object');
 
   fireEvent.press(bomb);
@@ -361,7 +362,7 @@ test('duplicate bomb press near warning transition advances once', async () => {
     [{ type: 'selectPlayerCount', count: 2 }],
   );
 
-  await waitFor(() => expect(getByTestId('bomb-countdown')).toBeTruthy());
+  await waitFor(() => expect(getByTestId('bomb-hidden-timer')).toBeTruthy());
 
   fireEvent.press(getByTestId('bomb-object'));
   await waitFor(() => expect(latestState).toMatchObject({ currentPlayerIndex: 1 }));
@@ -387,7 +388,7 @@ test('duplicate final bomb press does not double-finish', async () => {
     [{ type: 'selectPlayerCount', count: 2 }],
   );
 
-  await waitFor(() => expect(getByTestId('bomb-countdown')).toBeTruthy());
+  await waitFor(() => expect(getByTestId('bomb-hidden-timer')).toBeTruthy());
   const bomb = getByTestId('bomb-object');
 
   fireEvent.press(bomb);

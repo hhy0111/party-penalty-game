@@ -1,15 +1,18 @@
 {
   "expo": {
-    "name": "app-bootstrap",
-    "slug": "app-bootstrap",
+    "name": "벌칙 파티",
+    "slug": "party-penalty-game",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
+      "bundleIdentifier": "com.hhy01.partypenaltygame",
       "supportsTablet": true
     },
     "android": {
+      "package": "com.hhy01.partypenaltygame",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -22,7 +25,14 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-3940256099942544~3347511713",
+          "iosAppId": "ca-app-pub-3940256099942544~1458002511"
+        }
+      ]
     ]
   }
 }

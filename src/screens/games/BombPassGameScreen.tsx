@@ -1,15 +1,18 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { GameHeader } from '@/components/GameHeader';
 import { GameMenu } from '@/components/GameMenu';
 import { ActionHint, ActionHitZone, ActionStage, type ActionFeedback } from '@/components/action/ActionStage';
+import { PenaltyRevealOverlay } from '@/components/PenaltyRevealOverlay';
 import { PrimaryActionButton } from '@/components/PrimaryActionButton';
 import { HugeTurnDisplay } from '@/components/HugeTurnDisplay';
 import { Screen } from '@/components/Screen';
+import { releaseGameArtSources } from '@/assets/releaseAssets';
+import { usePenaltyReveal } from '@/hooks/usePenaltyReveal';
 import { triggerWarning } from '@/services/hapticsService';
 import { useGameStore } from '@/store/gameStore';
-import { colors, radius, spacing } from '@/theme/theme';
+import { colors, spacing } from '@/theme/theme';
 
 function createPassCount(playerCount: number) {
   const safePlayerCount = Math.max(playerCount, 2);
@@ -24,6 +27,10 @@ export function BombPassGameScreen() {
   const [remainingPasses, setRemainingPasses] = useState(() => createPassCount(state.players.length));
   const [feedback, setFeedback] = useState<ActionFeedback>('idle');
   const isProcessingPressRef = useRef(false);
+  const { cancelPenaltyReveal, finishWithPenaltyReveal, isPenaltyRevealing, penaltyRevealPlayer } = usePenaltyReveal({
+    dispatch,
+    preRevealDelayMs: 450,
+  });
   const players = state.players;
   const currentPlayer = players[state.currentPlayerIndex] ?? players[0] ?? 1;
   const nextPlayer = players[(state.currentPlayerIndex + 1) % players.length];
@@ -32,9 +39,13 @@ export function BombPassGameScreen() {
     setRemainingPasses(createPassCount(players.length));
     setFeedback('idle');
     isProcessingPressRef.current = false;
+    cancelPenaltyReveal();
   };
 
   const passBomb = () => {
+    if (isPenaltyRevealing) {
+      return;
+    }
     if (isProcessingPressRef.current) {
       return;
     }
@@ -44,8 +55,7 @@ export function BombPassGameScreen() {
     if (nextRemaining <= 0) {
       setFeedback('danger');
       void triggerWarning(state.vibrationEnabled);
-      dispatch({ type: 'finishRound', penaltyPlayer: currentPlayer });
-      router.replace('/result');
+      finishWithPenaltyReveal(currentPlayer);
       return;
     }
 
@@ -69,7 +79,7 @@ export function BombPassGameScreen() {
   }
 
   return (
-    <Screen>
+    <Screen backgroundVariant="gameplay">
       <View style={styles.container}>
         <GameHeader
           gameName="폭탄 돌리기"
@@ -89,10 +99,14 @@ export function BombPassGameScreen() {
             style={[styles.bombButton, remainingPasses <= 2 ? styles.warningBomb : null]}
             testID="bomb-object"
           >
-            <View style={styles.fuse} />
-            <View style={styles.bombCore}>
-              <Text style={styles.bombText}>{remainingPasses <= 2 ? 'FAST' : 'TICK'}</Text>
-              <Text testID="bomb-countdown" style={styles.timerText}>{remainingPasses}</Text>
+            <View style={styles.bombArtWrap}>
+              <Image resizeMode="contain" source={releaseGameArtSources.bomb} style={styles.bombArt} testID="bomb-art" />
+              <View style={styles.timerBadge}>
+                <Text style={styles.bombText}>{remainingPasses <= 2 ? '빨라짐' : '째깍'}</Text>
+                <Text testID="bomb-hidden-timer" style={styles.timerText}>?</Text>
+              </View>
+              {feedback === 'danger' ? <Text style={styles.boomText}>펑!</Text> : null}
+              {remainingPasses <= 2 ? <View testID="bomb-warning-ring" style={styles.warningRing} /> : null}
             </View>
           </ActionHitZone>
         </ActionStage>
@@ -107,6 +121,7 @@ export function BombPassGameScreen() {
         onRestartGame={restartGame}
         onGoMain={() => router.push('/')}
       />
+      <PenaltyRevealOverlay playerNumber={penaltyRevealPlayer} />
     </Screen>
   );
 }
@@ -134,51 +149,72 @@ const styles = StyleSheet.create({
   },
   bombButton: {
     flex: 1,
-    minHeight: 280,
+    minHeight: 300,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 5,
-    borderRadius: 115,
-    borderColor: colors.coral,
-    gap: spacing.xs,
-    backgroundColor: colors.surface,
-    padding: spacing.lg,
+    borderWidth: 0,
+    backgroundColor: 'transparent',
+    padding: spacing.md,
   },
   warningBomb: {
-    borderColor: colors.danger,
     backgroundColor: 'rgba(255, 54, 95, 0.16)',
   },
-  fuse: {
-    width: 18,
-    height: 70,
-    borderRadius: 9,
-    backgroundColor: colors.yellow,
-    transform: [{ rotate: '18deg' }],
-    marginBottom: -12,
-  },
-  bombCore: {
-    width: 230,
-    height: 230,
+  bombArtWrap: {
+    width: '86%',
+    maxWidth: 340,
+    aspectRatio: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 5,
-    borderColor: colors.coral,
-    borderRadius: 115,
+    position: 'relative',
+  },
+  bombArt: {
+    width: '100%',
+    height: '100%',
+  },
+  timerBadge: {
+    position: 'absolute',
+    left: '30%',
+    top: '38%',
+    width: '40%',
+    aspectRatio: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 999,
     gap: spacing.xs,
-    backgroundColor: colors.surface,
+    backgroundColor: 'rgba(16,19,31,0.68)',
   },
   bombText: {
-    color: colors.mutedText,
-    fontSize: 22,
+    color: colors.text,
+    fontSize: 14,
     fontWeight: '900',
     letterSpacing: 0,
   },
   timerText: {
     color: colors.yellow,
-    fontSize: 72,
+    fontSize: 58,
     fontWeight: '900',
     letterSpacing: 0,
-    lineHeight: 82,
+    lineHeight: 64,
+  },
+  boomText: {
+    position: 'absolute',
+    top: '18%',
+    color: colors.yellow,
+    fontSize: 52,
+    fontWeight: '900',
+    letterSpacing: 0,
+    textAlign: 'center',
+  },
+  warningRing: {
+    position: 'absolute',
+    left: '8%',
+    top: '8%',
+    width: '84%',
+    height: '84%',
+    borderRadius: 999,
+    borderWidth: 8,
+    borderColor: colors.danger,
+    opacity: 0.68,
   },
 });
 

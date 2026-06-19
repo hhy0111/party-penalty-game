@@ -4,11 +4,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { PrimaryActionButton } from '@/components/PrimaryActionButton';
 import { Screen } from '@/components/Screen';
 import { GAMES, type GameId } from '@/data/games';
+import { showRewardedAd } from '@/services/adMob';
 import { getPostAdDestination } from '@/services/adService';
 import { useGameStore } from '@/store/gameStore';
 import { colors, spacing } from '@/theme/theme';
-
-const MOCK_AD_DELAY_MS = 600;
 
 function getRandomGameId(currentGame: GameId | null): GameId {
   const candidates = GAMES.filter((game) => game.id !== currentGame);
@@ -20,7 +19,6 @@ export function AdBreakScreen() {
   const { state, dispatch } = useGameStore();
   const { next } = useLocalSearchParams<{ next?: string }>();
   const [isLoading, setIsLoading] = useState(false);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inFlightRef = useRef(false);
   const isMountedRef = useRef(false);
 
@@ -29,13 +27,28 @@ export function AdBreakScreen() {
 
     return () => {
       isMountedRef.current = false;
-
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-        timeoutRef.current = null;
-      }
     };
   }, []);
+
+  function continueAfterAd() {
+    if (!isMountedRef.current) {
+      return;
+    }
+
+    if (next === 'player-count') {
+      dispatch({ type: 'clearAdFlag' });
+      router.push('/player-count');
+      return;
+    }
+
+    if (state.gameMode === 'random') {
+      dispatch({ type: 'selectGame', gameId: getRandomGameId(state.currentGame), mode: 'random' });
+    }
+
+    dispatch({ type: 'clearAdFlag' });
+
+    router.push(getPostAdDestination(state.gameMode));
+  }
 
   function handleContinue() {
     if (inFlightRef.current) {
@@ -45,31 +58,11 @@ export function AdBreakScreen() {
     inFlightRef.current = true;
     setIsLoading(true);
 
-    timeoutRef.current = setTimeout(() => {
-      timeoutRef.current = null;
-
-      if (!isMountedRef.current) {
-        return;
-      }
-
-      if (next === 'player-count') {
-        dispatch({ type: 'clearAdFlag' });
-        router.push('/player-count');
-        return;
-      }
-
-      if (state.gameMode === 'random') {
-        dispatch({ type: 'selectGame', gameId: getRandomGameId(state.currentGame), mode: 'random' });
-      }
-
-      dispatch({ type: 'clearAdFlag' });
-
-      router.push(getPostAdDestination(state.gameMode));
-    }, MOCK_AD_DELAY_MS);
+    void showRewardedAd().finally(continueAfterAd);
   }
 
   return (
-    <Screen>
+    <Screen backgroundVariant="adBreak">
       <View style={styles.content}>
         <View style={styles.copy}>
           <Text style={styles.title}>10판 달렸습니다!</Text>

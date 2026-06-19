@@ -2,6 +2,8 @@
 .worktrees/
 node_modules/
 .expo/
+.playwright-cli/
+output/
 dist/
 build/
 coverage/
@@ -11,3 +13,7 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+android/app/*.jks
+android/app/build/
+android/.gradle/
+android/.gradle-tmp/

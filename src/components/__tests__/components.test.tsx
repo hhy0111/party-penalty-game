@@ -7,6 +7,7 @@ import { GameMenu } from '../GameMenu';
 import { HugeTurnDisplay } from '../HugeTurnDisplay';
 import { PenaltyScoreboard } from '../PenaltyScoreboard';
 import { PrimaryActionButton } from '../PrimaryActionButton';
+import { Screen } from '../Screen';
 
 function createGameMenuProps() {
   return {
@@ -25,6 +26,17 @@ test('HugeTurnDisplay renders a large numbered participant label', () => {
 
   expect(getByText('현재 차례')).toBeTruthy();
   expect(getByText('3번')).toBeTruthy();
+});
+
+test('Screen renders the selected generated background image', () => {
+  const { getByTestId, getByText } = render(
+    <Screen backgroundVariant="intro">
+      <HugeTurnDisplay label="현재 차례" playerNumber={1} />
+    </Screen>,
+  );
+
+  expect(getByTestId('screen-background-intro')).toBeTruthy();
+  expect(getByText('현재 차례')).toBeTruthy();
 });
 
 test('PenaltyScoreboard renders all penalty counts', () => {

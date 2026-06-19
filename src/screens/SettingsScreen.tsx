@@ -21,7 +21,7 @@ export function SettingsScreen() {
   const { state, dispatch } = useGameStore();
 
   return (
-    <Screen>
+    <Screen backgroundVariant="settings">
       <View style={styles.content}>
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
           <Text style={styles.title}>설정</Text>

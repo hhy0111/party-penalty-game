@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { GameHeader } from '@/components/GameHeader';
 import { GameMenu } from '@/components/GameMenu';
+import { GameStage } from '@/components/GameStage';
 import { HugeTurnDisplay } from '@/components/HugeTurnDisplay';
+import { PenaltyRevealOverlay } from '@/components/PenaltyRevealOverlay';
 import { PrimaryActionButton } from '@/components/PrimaryActionButton';
 import { Screen } from '@/components/Screen';
 import { BALANCE_QUESTIONS, type BalanceQuestion } from '@/data/questions';
+import { usePenaltyReveal } from '@/hooks/usePenaltyReveal';
 import { resolveBalanceTarget } from '@/services/gameEngine';
 import { useGameStore } from '@/store/gameStore';
 import { colors, radius, spacing } from '@/theme/theme';
@@ -21,17 +24,20 @@ export function BalanceGameScreen() {
   const [question, setQuestion] = useState<BalanceQuestion>(() => BALANCE_QUESTIONS[getRandomIndex(BALANCE_QUESTIONS.length)]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [choices, setChoices] = useState<{ A: number[]; B: number[] }>({ A: [], B: [] });
+  const { cancelPenaltyReveal, finishWithPenaltyReveal, isPenaltyRevealing, penaltyRevealPlayer } = usePenaltyReveal({ dispatch });
   const players = state.players;
   const activePlayer = players[activeIndex] ?? players[0] ?? 1;
   const nextPlayer = players[(activeIndex + 1) % players.length];
 
   const finishWithChoices = (nextChoices: { A: number[]; B: number[] }) => {
     const penaltyPlayer = resolveBalanceTarget(nextChoices, players);
-    dispatch({ type: 'finishRound', penaltyPlayer });
-    router.replace('/result');
+    finishWithPenaltyReveal(penaltyPlayer);
   };
 
   const choose = (side: 'A' | 'B') => {
+    if (isPenaltyRevealing) {
+      return;
+    }
     const player = players[activeIndex];
     if (!player) {
       return;
@@ -54,6 +60,7 @@ export function BalanceGameScreen() {
     setQuestion(BALANCE_QUESTIONS[getRandomIndex(BALANCE_QUESTIONS.length)]);
     setActiveIndex(0);
     setChoices({ A: [], B: [] });
+    cancelPenaltyReveal();
   };
 
   if (players.length === 0) {
@@ -68,7 +75,7 @@ export function BalanceGameScreen() {
   }
 
   return (
-    <Screen>
+    <Screen backgroundVariant="gameplay">
       <View style={styles.container}>
         <GameHeader
           gameName="밸런스 소수결"
@@ -79,18 +86,32 @@ export function BalanceGameScreen() {
 
         <HugeTurnDisplay label="선택할 참가자" playerNumber={activePlayer} accentColor={colors.mint} />
 
-        <View style={styles.questionCard}>
-          <Text style={styles.optionLabel}>A</Text>
-          <Text style={styles.optionText}>{question.optionA}</Text>
-          <View style={styles.divider} />
-          <Text style={styles.optionLabel}>B</Text>
-          <Text style={styles.optionText}>{question.optionB}</Text>
-        </View>
-
-        <View style={styles.actions}>
-          <PrimaryActionButton title="A 선택" onPress={() => choose('A')} variant="mint" style={styles.choiceButton} />
-          <PrimaryActionButton title="B 선택" onPress={() => choose('B')} variant="yellow" style={styles.choiceButton} />
-        </View>
+        <GameStage variant="balance" style={styles.visualStage} contentStyle={styles.stageContent}>
+          <View style={styles.questionCard}>
+            <View style={styles.scaleVisual}>
+              <View style={styles.scaleBeam} />
+              <View style={styles.scaleStand} />
+              <View style={[styles.scalePlate, styles.leftPlate]} />
+              <View style={[styles.scalePlate, styles.rightPlate]} />
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => choose('A')}
+              style={({ pressed }) => [styles.optionPanel, styles.optionPanelA, pressed ? styles.pressed : null]}
+            >
+              <Text style={styles.optionAction}>A 선택</Text>
+              <Text style={styles.optionText}>{question.optionA}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => choose('B')}
+              style={({ pressed }) => [styles.optionPanel, styles.optionPanelB, pressed ? styles.pressed : null]}
+            >
+              <Text style={styles.optionAction}>B 선택</Text>
+              <Text style={styles.optionText}>{question.optionB}</Text>
+            </Pressable>
+          </View>
+        </GameStage>
       </View>
 
       <GameMenu
@@ -102,6 +123,7 @@ export function BalanceGameScreen() {
         onRestartGame={restartGame}
         onGoMain={() => router.push('/')}
       />
+      <PenaltyRevealOverlay playerNumber={penaltyRevealPlayer} />
     </Screen>
   );
 }
@@ -123,6 +145,13 @@ const styles = StyleSheet.create({
     letterSpacing: 0,
     textAlign: 'center',
   },
+  visualStage: {
+    flex: 1,
+    minHeight: 230,
+  },
+  stageContent: {
+    flex: 1,
+  },
   questionCard: {
     flex: 1,
     minHeight: 230,
@@ -130,13 +159,63 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.border,
     borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    backgroundColor: 'rgba(24,28,42,0.7)',
     padding: spacing.lg,
     gap: spacing.sm,
   },
-  optionLabel: {
+  scaleVisual: {
+    height: 58,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scaleBeam: {
+    width: 146,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: colors.mint,
+    transform: [{ rotate: '-5deg' }],
+  },
+  scaleStand: {
+    width: 8,
+    height: 48,
+    marginTop: -4,
+    borderRadius: 4,
+    backgroundColor: colors.yellow,
+  },
+  scalePlate: {
+    position: 'absolute',
+    top: 34,
+    width: 48,
+    height: 14,
+    borderWidth: 3,
+    borderColor: colors.yellow,
+    borderRadius: radius.sm,
+  },
+  leftPlate: {
+    left: '20%',
+  },
+  rightPlate: {
+    right: '20%',
+  },
+  optionPanel: {
+    minHeight: 96,
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
+  optionPanelA: {
+    borderColor: colors.mint,
+    backgroundColor: 'rgba(32,208,182,0.18)',
+  },
+  optionPanelB: {
+    borderColor: colors.yellow,
+    backgroundColor: 'rgba(255,220,94,0.16)',
+  },
+  optionAction: {
     color: colors.yellow,
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '900',
     letterSpacing: 0,
   },
@@ -147,16 +226,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0,
     lineHeight: 30,
   },
-  divider: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginVertical: spacing.sm,
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  choiceButton: {
-    flex: 1,
+  pressed: {
+    opacity: 0.82,
   },
 });

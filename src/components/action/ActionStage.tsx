@@ -40,7 +40,14 @@ export function ActionStage({ testID, variant, feedback = 'idle', contentStyle, 
 
   return (
     <View testID={testID} style={styles.stageContainer}>
-      <GameStage variant={variant} active={active} style={[styles.stage, style]} contentStyle={styles.gameContent}>
+      <GameStage
+        variant={variant}
+        active={active}
+        showArt={false}
+        showSpriteEffect={false}
+        style={[styles.stage, style]}
+        contentStyle={styles.gameContent}
+      >
         {showFeedback ? (
           <View style={styles.feedbackArea}>
             <ActionFeedbackBadge testID={feedbackTestID} tone={feedback} label={feedbackLabel(feedback)} />

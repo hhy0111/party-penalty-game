@@ -12,7 +12,7 @@ export function GameIntroScreen() {
 
   if (!currentGame) {
     return (
-      <Screen>
+      <Screen backgroundVariant="intro">
         <View style={styles.fallback}>
           <Text style={styles.title}>선택된 게임이 없습니다.</Text>
           <Text style={styles.body}>먼저 게임 방식을 선택해주세요.</Text>
@@ -24,7 +24,7 @@ export function GameIntroScreen() {
 
   if (state.players.length === 0 || !state.selectedPlayerCount) {
     return (
-      <Screen>
+      <Screen backgroundVariant="intro">
         <View style={styles.fallback}>
           <Text style={styles.title}>참가자를 먼저 선택해주세요.</Text>
           <Text style={styles.body}>게임 시작 전에 인원을 선택해야 합니다.</Text>
@@ -36,7 +36,7 @@ export function GameIntroScreen() {
 
   if (state.shouldShowAdAfterRound) {
     return (
-      <Screen>
+      <Screen backgroundVariant="intro">
         <View style={styles.fallback}>
           <Text style={styles.title}>광고 확인이 필요해요</Text>
           <Text style={styles.body}>10판마다 짧은 광고를 보고 계속할 수 있어요.</Text>
@@ -47,7 +47,7 @@ export function GameIntroScreen() {
   }
 
   return (
-    <Screen withPadding={false}>
+    <Screen withPadding={false} backgroundVariant="intro">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${currentGame.name} 시작하기`}

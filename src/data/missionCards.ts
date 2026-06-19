@@ -17,32 +17,32 @@ export type MissionCard = {
 export const MISSION_CARDS = Object.freeze([
   {
     id: 'current-turn',
-    title: '현재 차례가 벌칙',
-    description: '지금 카드를 뽑은 참가자가 벌칙 대상입니다.',
+    title: '카드 주인 봉투',
+    description: '봉투를 열 때까지 대상 번호는 공개되지 않습니다.',
     action: 'current',
   },
   {
     id: 'left-player',
-    title: '왼쪽 번호가 벌칙',
-    description: '현재 참가자의 왼쪽 번호 참가자가 벌칙 대상입니다.',
+    title: '왼쪽 시계 봉투',
+    description: '왼쪽 흐름의 봉투를 열어 결과를 확인합니다.',
     action: 'left',
   },
   {
     id: 'right-player',
-    title: '오른쪽 번호가 벌칙',
-    description: '현재 참가자의 오른쪽 번호 참가자가 벌칙 대상입니다.',
+    title: '오른쪽 시계 봉투',
+    description: '오른쪽 흐름의 봉투를 열어 결과를 확인합니다.',
     action: 'right',
   },
   {
     id: 'pick-one',
-    title: '한 명 지목하기',
-    description: '카드를 뽑은 참가자가 벌칙 대상 한 명을 지목합니다.',
+    title: '지목권 카드',
+    description: '카드를 뽑은 참가자가 한 명을 직접 고릅니다.',
     action: 'pick',
   },
   {
     id: 'exempt-round',
-    title: '이번 판 면제',
-    description: '카드를 뽑은 참가자는 이번 판 벌칙 후보에서 제외됩니다.',
+    title: '면제권 카드',
+    description: '카드를 뽑은 참가자는 빠지고, 남은 후보 봉투를 엽니다.',
     action: 'exempt',
   },
   {

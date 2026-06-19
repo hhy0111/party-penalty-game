@@ -58,12 +58,15 @@ afterEach(() => {
 });
 
 test('reaction touch renders waiting status and participant buttons', async () => {
-  const { getByText } = renderWithSeededState(<ReactionGameScreen />);
+  const { getByTestId, getByText } = renderWithSeededState(<ReactionGameScreen />);
 
   await waitFor(() => expect(getByText('반응속도 터치')).toBeTruthy());
   expect(getByText('아직!')).toBeTruthy();
   expect(getByText('1번')).toBeTruthy();
   expect(getByText('2번')).toBeTruthy();
+  expect(getByTestId('game-stage-reaction')).toBeTruthy();
+  expect(getByTestId('game-effect-reaction')).toBeTruthy();
+  expect(getByTestId('game-art-reaction')).toBeTruthy();
 });
 
 test('early tap during waiting immediately finishes that participant', async () => {

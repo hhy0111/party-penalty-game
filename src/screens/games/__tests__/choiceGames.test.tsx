@@ -88,42 +88,57 @@ afterEach(() => {
 });
 
 test('mission card renders draw controls', async () => {
-  const { getByText } = renderWithSeededState(<MissionCardGameScreen />);
+  const { getByTestId, getByText } = renderWithSeededState(<MissionCardGameScreen />);
 
   await waitFor(() => expect(getByText('랜덤 미션 카드')).toBeTruthy());
   expect(getByText('카드 뽑기')).toBeTruthy();
+  expect(getByTestId('game-stage-mission')).toBeTruthy();
+  expect(getByTestId('game-effect-mission')).toBeTruthy();
+  expect(getByTestId('game-art-mission')).toBeTruthy();
 });
 
 test('king game renders draw controls', async () => {
-  const { getByText } = renderWithSeededState(<KingGameScreen />);
+  const { getByTestId, getByText } = renderWithSeededState(<KingGameScreen />);
 
   await waitFor(() => expect(getByText('왕 뽑기')).toBeTruthy());
   expect(getByText('왕 뽑기 시작')).toBeTruthy();
+  expect(getByTestId('game-stage-king')).toBeTruthy();
+  expect(getByTestId('game-effect-king')).toBeTruthy();
+  expect(getByTestId('game-art-king')).toBeTruthy();
 });
 
 test('balance game renders choice controls', async () => {
-  const { getByText } = renderWithSeededState(<BalanceGameScreen />);
+  const { getByTestId, getByText } = renderWithSeededState(<BalanceGameScreen />);
 
   await waitFor(() => expect(getByText('밸런스 소수결')).toBeTruthy());
   expect(getByText('A 선택')).toBeTruthy();
   expect(getByText('B 선택')).toBeTruthy();
+  expect(getByTestId('game-stage-balance')).toBeTruthy();
+  expect(getByTestId('game-effect-balance')).toBeTruthy();
+  expect(getByTestId('game-art-balance')).toBeTruthy();
 });
 
 test('truth or penalty renders core choices', async () => {
-  const { getByText } = renderWithSeededState(<TruthOrPenaltyGameScreen />);
+  const { getByTestId, getByText } = renderWithSeededState(<TruthOrPenaltyGameScreen />);
 
   await waitFor(() => expect(getByText('진실')).toBeTruthy());
   expect(getByText('벌칙')).toBeTruthy();
+  expect(getByTestId('game-stage-truth')).toBeTruthy();
+  expect(getByTestId('game-effect-truth')).toBeTruthy();
+  expect(getByTestId('game-art-truth')).toBeTruthy();
 });
 
 test('finger fold renders finger status', async () => {
-  const { getByText } = renderWithSeededState(<FingerFoldGameScreen />);
+  const { getByTestId, getByText } = renderWithSeededState(<FingerFoldGameScreen />);
 
   await waitFor(() => expect(getByText('손가락 접기')).toBeTruthy());
   expect(getByText('남은 손가락')).toBeTruthy();
+  expect(getByTestId('game-stage-finger')).toBeTruthy();
+  expect(getByTestId('game-effect-finger')).toBeTruthy();
+  expect(getByTestId('game-art-finger')).toBeTruthy();
 });
 
-test('mission current card finishes with current participant', async () => {
+test('mission direct card waits for an envelope before finishing', async () => {
   let latestState: GameState | null = null;
   const { getByText } = renderWithSeededState(
     <>
@@ -138,6 +153,10 @@ test('mission current card finishes with current participant', async () => {
   await waitFor(() => expect(getByText('카드 뽑기')).toBeTruthy());
   fireEvent.press(getByText('카드 뽑기'));
 
+  expect(router.replace).not.toHaveBeenCalled();
+  await waitFor(() => expect(getByText('봉투 하나를 열어주세요')).toBeTruthy());
+  fireEvent.press(getByText('봉투 1'));
+
   expect(router.replace).toHaveBeenCalledWith('/result');
   await waitFor(() => expectFinishedRoundState(latestState, 1));
 });
@@ -145,7 +164,7 @@ test('mission current card finishes with current participant', async () => {
 test('mission pick card waits for participant selection before finishing', async () => {
   mockRandomValues(0.43);
   let latestState: GameState | null = null;
-  const { getAllByRole } = renderWithSeededState(
+  const { getAllByRole, getByText } = renderWithSeededState(
     <>
       <MissionCardGameScreen />
       <StateCapture onState={(state) => {
@@ -159,9 +178,9 @@ test('mission pick card waits for participant selection before finishing', async
   pressLastButton(getAllByRole);
 
   expect(router.replace).not.toHaveBeenCalled();
-  await waitFor(() => expect(getAllByRole('button').length).toBeGreaterThanOrEqual(7));
+  await waitFor(() => expect(getAllByRole('button').length).toBeGreaterThanOrEqual(6));
 
-  fireEvent.press(getAllByRole('button')[4]);
+  fireEvent.press(getByText('3번'));
 
   expect(router.replace).toHaveBeenCalledWith('/result');
   await waitFor(() => expectFinishedRoundState(latestState, 3));
@@ -170,7 +189,7 @@ test('mission pick card waits for participant selection before finishing', async
 test('mission redraw card keeps the round open and allows drawing again', async () => {
   mockRandomValues(0.72, 0);
   let latestState: GameState | null = null;
-  const { getAllByRole } = renderWithSeededState(
+  const { getAllByRole, getByText } = renderWithSeededState(
     <>
       <MissionCardGameScreen />
       <StateCapture onState={(state) => {
@@ -187,15 +206,17 @@ test('mission redraw card keeps the round open and allows drawing again', async 
   expect((latestState as GameState | null)?.completedRoundCount).toBe(0);
 
   pressLastButton(getAllByRole);
+  await waitFor(() => expect(getAllByRole('button').length).toBeGreaterThanOrEqual(5));
+  fireEvent.press(getByText('봉투 1'));
 
   expect(router.replace).toHaveBeenCalledWith('/result');
   await waitFor(() => expectFinishedRoundState(latestState, 1));
 });
 
-test('mission exempt card penalizes another participant when available', async () => {
+test('mission exempt card waits for a candidate envelope before finishing', async () => {
   mockRandomValues(0.58, 0);
   let latestState: GameState | null = null;
-  const { getAllByRole } = renderWithSeededState(
+  const { getAllByRole, getByText } = renderWithSeededState(
     <>
       <MissionCardGameScreen />
       <StateCapture onState={(state) => {
@@ -207,6 +228,10 @@ test('mission exempt card penalizes another participant when available', async (
 
   await waitFor(() => expect(getAllByRole('button')).toHaveLength(3));
   pressLastButton(getAllByRole);
+
+  expect(router.replace).not.toHaveBeenCalled();
+  await waitFor(() => expect(getByText('후보 봉투 1')).toBeTruthy());
+  fireEvent.press(getByText('후보 봉투 1'));
 
   expect(router.replace).toHaveBeenCalledWith('/result');
   await waitFor(() => expectFinishedRoundState(latestState, 2));
@@ -230,15 +255,15 @@ test('king commands stay hidden until a king is drawn, then render unique choice
 
   pressLastButton(getAllByRole);
 
-  await waitFor(() => expect(getAllByRole('button')).toHaveLength(5));
+  await waitFor(() => expect(getAllByRole('button')).toHaveLength(4));
   const commandTexts = getAllByRole('button').slice(1, 4).map(getNodeText);
   expect(new Set(commandTexts)).toHaveProperty('size', 3);
 });
 
-test('king auto-resolution command finishes with deterministic target', async () => {
+test('king auto-resolution command waits for a sealed royal order', async () => {
   mockRandomValues(0, 0.2);
   let latestState: GameState | null = null;
-  const { getAllByRole } = renderWithSeededState(
+  const { getAllByRole, getByText } = renderWithSeededState(
     <>
       <KingGameScreen />
       <StateCapture onState={(state) => {
@@ -250,8 +275,12 @@ test('king auto-resolution command finishes with deterministic target', async ()
 
   await waitFor(() => expect(getAllByRole('button').length).toBeGreaterThan(0));
   pressLastButton(getAllByRole);
-  await waitFor(() => expect(getAllByRole('button')).toHaveLength(5));
+  await waitFor(() => expect(getAllByRole('button')).toHaveLength(4));
   fireEvent.press(getAllByRole('button')[1]);
+
+  expect(router.replace).not.toHaveBeenCalled();
+  await waitFor(() => expect(getByText('봉인 1')).toBeTruthy());
+  fireEvent.press(getByText('봉인 1'));
 
   expect(router.replace).toHaveBeenCalledWith('/result');
   await waitFor(() => expectFinishedRoundState(latestState, 4));
@@ -260,7 +289,7 @@ test('king auto-resolution command finishes with deterministic target', async ()
 test('king manual command waits for participant selection before finishing', async () => {
   mockRandomValues(0, 0);
   let latestState: GameState | null = null;
-  const { getAllByRole } = renderWithSeededState(
+  const { getAllByRole, getByText } = renderWithSeededState(
     <>
       <KingGameScreen />
       <StateCapture onState={(state) => {
@@ -272,12 +301,12 @@ test('king manual command waits for participant selection before finishing', asy
 
   await waitFor(() => expect(getAllByRole('button').length).toBeGreaterThan(0));
   pressLastButton(getAllByRole);
-  await waitFor(() => expect(getAllByRole('button')).toHaveLength(5));
+  await waitFor(() => expect(getAllByRole('button')).toHaveLength(4));
   fireEvent.press(getAllByRole('button')[1]);
 
   expect(router.replace).not.toHaveBeenCalled();
-  await waitFor(() => expect(getAllByRole('button').length).toBeGreaterThanOrEqual(9));
-  fireEvent.press(getAllByRole('button')[6]);
+  await waitFor(() => expect(getAllByRole('button').length).toBeGreaterThanOrEqual(5));
+  fireEvent.press(getByText('3번'));
 
   expect(router.replace).toHaveBeenCalledWith('/result');
   await waitFor(() => expectFinishedRoundState(latestState, 3));
@@ -285,7 +314,7 @@ test('king manual command waits for participant selection before finishing', asy
 
 test('truth penalty choice immediately finishes current participant', async () => {
   let latestState: GameState | null = null;
-  const { getAllByRole } = renderWithSeededState(
+  const { getAllByRole, getByText } = renderWithSeededState(
     <>
       <TruthOrPenaltyGameScreen />
       <StateCapture onState={(state) => {
@@ -304,7 +333,7 @@ test('truth penalty choice immediately finishes current participant', async () =
 
 test('truth refusal after showing a question finishes current participant', async () => {
   let latestState: GameState | null = null;
-  const { getAllByRole } = renderWithSeededState(
+  const { getAllByRole, getByText } = renderWithSeededState(
     <>
       <TruthOrPenaltyGameScreen />
       <StateCapture onState={(state) => {
@@ -316,8 +345,8 @@ test('truth refusal after showing a question finishes current participant', asyn
 
   await waitFor(() => expect(getAllByRole('button')).toHaveLength(6));
   fireEvent.press(getAllByRole('button')[4]);
-  await waitFor(() => expect(getAllByRole('button')).toHaveLength(7));
-  fireEvent.press(getAllByRole('button')[6]);
+  await waitFor(() => expect(getByText('답변 거절')).toBeTruthy());
+  fireEvent.press(getByText('답변 거절'));
 
   expect(router.replace).toHaveBeenCalledWith('/result');
   await waitFor(() => expectFinishedRoundState(latestState, 1));
@@ -347,7 +376,7 @@ test('balance minority choice finishes with deterministic target', async () => {
 
 test('finger fold finishes when a participant reaches zero fingers', async () => {
   let latestState: GameState | null = null;
-  const { getAllByText } = renderWithSeededState(
+  const { getAllByText, getByText } = renderWithSeededState(
     <>
       <FingerFoldGameScreen />
       <StateCapture onState={(state) => {
@@ -361,11 +390,36 @@ test('finger fold finishes when a participant reaches zero fingers', async () =>
   await waitFor(() => expect(getAllByText('1번').length).toBeGreaterThan(0));
   const playerButtonLabel = () => getAllByText('1번')[getAllByText('1번').length - 1];
   fireEvent.press(playerButtonLabel());
+  fireEvent.press(getByText('다음 질문'));
   fireEvent.press(playerButtonLabel());
+  fireEvent.press(getByText('다음 질문'));
   fireEvent.press(playerButtonLabel());
+  fireEvent.press(getByText('다음 질문'));
   fireEvent.press(playerButtonLabel());
+  fireEvent.press(getByText('다음 질문'));
   fireEvent.press(playerButtonLabel());
 
   expect(router.replace).toHaveBeenCalledWith('/result');
   await waitFor(() => expectFinishedRoundState(latestState, 1));
+});
+
+test('finger fold only folds one participant once per question', async () => {
+  const { getAllByText, getByText, queryByText } = renderWithSeededState(
+    <FingerFoldGameScreen />,
+    [{ type: 'selectPlayerCount', count: 2 }],
+  );
+
+  await waitFor(() => expect(getAllByText('1번').length).toBeGreaterThan(0));
+  const playerButtonLabel = () => getAllByText('1번')[getAllByText('1번').length - 1];
+
+  fireEvent.press(playerButtonLabel());
+  expect(getByText('접음 · 4개')).toBeTruthy();
+
+  fireEvent.press(playerButtonLabel());
+  expect(getByText('접음 · 4개')).toBeTruthy();
+  expect(queryByText('접음 · 3개')).toBeNull();
+
+  fireEvent.press(getByText('다음 질문'));
+  fireEvent.press(playerButtonLabel());
+  expect(getByText('접음 · 3개')).toBeTruthy();
 });
