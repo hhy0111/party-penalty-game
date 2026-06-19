@@ -8,6 +8,7 @@ import { HugeTurnDisplay } from '@/components/HugeTurnDisplay';
 import { PenaltyRevealOverlay } from '@/components/PenaltyRevealOverlay';
 import { PrimaryActionButton } from '@/components/PrimaryActionButton';
 import { Screen } from '@/components/Screen';
+import { TurnGateOverlay } from '@/components/TurnGateOverlay';
 import { usePenaltyReveal } from '@/hooks/usePenaltyReveal';
 import { triggerWarning } from '@/services/hapticsService';
 import { useGameStore } from '@/store/gameStore';
@@ -179,6 +180,8 @@ export function CrocodileGameScreen() {
           </View>
         </ActionStage>
       </View>
+
+      <TurnGateOverlay playerNumber={currentPlayer} nextPlayerNumber={nextPlayer} accentColor={colors.mint} />
 
       <GameMenu
         visible={menuVisible}

@@ -8,6 +8,7 @@ import { HugeTurnDisplay } from '@/components/HugeTurnDisplay';
 import { PenaltyRevealOverlay } from '@/components/PenaltyRevealOverlay';
 import { PrimaryActionButton } from '@/components/PrimaryActionButton';
 import { Screen } from '@/components/Screen';
+import { TurnGateOverlay } from '@/components/TurnGateOverlay';
 import { BALANCE_QUESTIONS, type BalanceQuestion } from '@/data/questions';
 import { usePenaltyReveal } from '@/hooks/usePenaltyReveal';
 import { resolveBalanceTarget } from '@/services/gameEngine';
@@ -113,6 +114,8 @@ export function BalanceGameScreen() {
           </View>
         </GameStage>
       </View>
+
+      <TurnGateOverlay playerNumber={activePlayer} nextPlayerNumber={nextPlayer} accentColor={colors.mint} turnKey={activeIndex} />
 
       <GameMenu
         visible={menuVisible}

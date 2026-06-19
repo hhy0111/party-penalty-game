@@ -8,6 +8,7 @@ import { HugeTurnDisplay } from '../HugeTurnDisplay';
 import { PenaltyScoreboard } from '../PenaltyScoreboard';
 import { PrimaryActionButton } from '../PrimaryActionButton';
 import { Screen } from '../Screen';
+import { TurnGateOverlay } from '../TurnGateOverlay';
 
 function createGameMenuProps() {
   return {
@@ -82,6 +83,22 @@ test('GameHeader menu button fires callback', () => {
   fireEvent.press(getByText('메뉴'));
 
   expect(onMenuPress).toHaveBeenCalledTimes(1);
+});
+
+test('TurnGateOverlay presents the next player and dismisses on press', () => {
+  const onDismiss = jest.fn();
+  const { getByTestId, getByText, queryByText } = render(
+    <TurnGateOverlay playerNumber={3} nextPlayerNumber={4} enabled onDismiss={onDismiss} />,
+  );
+
+  expect(getByText('이번 차례')).toBeTruthy();
+  expect(getByText('3번')).toBeTruthy();
+  expect(getByText('다음 4번')).toBeTruthy();
+
+  fireEvent.press(getByTestId('turn-gate-overlay'));
+
+  expect(onDismiss).toHaveBeenCalledTimes(1);
+  expect(queryByText('3번')).toBeNull();
 });
 
 test('GameMenu clears stale confirmation state when parent hides it', () => {

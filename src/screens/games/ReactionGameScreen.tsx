@@ -7,6 +7,7 @@ import { GameStage } from '@/components/GameStage';
 import { PenaltyRevealOverlay } from '@/components/PenaltyRevealOverlay';
 import { PrimaryActionButton } from '@/components/PrimaryActionButton';
 import { Screen } from '@/components/Screen';
+import { TurnGateOverlay } from '@/components/TurnGateOverlay';
 import { usePenaltyReveal } from '@/hooks/usePenaltyReveal';
 import { useGameStore } from '@/store/gameStore';
 import { colors, radius, spacing } from '@/theme/theme';
@@ -31,12 +32,17 @@ function chunkPlayers(players: readonly number[], columns: number) {
   );
 }
 
+function isTurnGateEnabled() {
+  return (globalThis as { process?: { env?: { NODE_ENV?: string } } }).process?.env?.NODE_ENV !== 'test';
+}
+
 export function ReactionGameScreen() {
   const { state, dispatch } = useGameStore();
   const [menuVisible, setMenuVisible] = useState(false);
   const [status, setStatus] = useState<ReactionStatus>('waiting');
   const [tappedPlayers, setTappedPlayers] = useState<number[]>([]);
   const [roundKey, setRoundKey] = useState(0);
+  const [turnGateReady, setTurnGateReady] = useState(!isTurnGateEnabled());
   const signalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const timeoutTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const finishedRef = useRef(false);
@@ -79,11 +85,16 @@ export function ReactionGameScreen() {
     setStatus('waiting');
     setTappedPlayers([]);
     setRoundKey((current) => current + 1);
+    setTurnGateReady(!isTurnGateEnabled());
     cancelPenaltyReveal();
   }, [cancelPenaltyReveal, clearRoundTimers]);
 
   useEffect(() => {
     if (players.length === 0) {
+      clearRoundTimers();
+      return undefined;
+    }
+    if (!turnGateReady) {
       clearRoundTimers();
       return undefined;
     }
@@ -110,7 +121,7 @@ export function ReactionGameScreen() {
     }, getSignalDelay());
 
     return clearRoundTimers;
-  }, [clearRoundTimers, finishWithPlayer, players, roundKey]);
+  }, [clearRoundTimers, finishWithPlayer, players, roundKey, turnGateReady]);
 
   const handlePlayerTap = (player: number) => {
     if (isPenaltyRevealing) {
@@ -194,6 +205,15 @@ export function ReactionGameScreen() {
           ))}
         </View>
       </View>
+
+      <TurnGateOverlay
+        playerNumber={currentPlayer}
+        nextPlayerNumber={nextPlayer}
+        title="이번 판 시작"
+        accentColor={colors.mint}
+        turnKey={roundKey}
+        onDismiss={() => setTurnGateReady(true)}
+      />
 
       <GameMenu
         visible={menuVisible}

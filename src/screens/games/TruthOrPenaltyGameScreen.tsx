@@ -8,6 +8,7 @@ import { HugeTurnDisplay } from '@/components/HugeTurnDisplay';
 import { PenaltyRevealOverlay } from '@/components/PenaltyRevealOverlay';
 import { PrimaryActionButton } from '@/components/PrimaryActionButton';
 import { Screen } from '@/components/Screen';
+import { TurnGateOverlay } from '@/components/TurnGateOverlay';
 import { TRUTH_QUESTIONS, type TruthIntensity } from '@/data/questions';
 import { usePenaltyReveal } from '@/hooks/usePenaltyReveal';
 import { useGameStore } from '@/store/gameStore';
@@ -154,6 +155,8 @@ export function TruthOrPenaltyGameScreen() {
           </View>
         )}
       </View>
+
+      <TurnGateOverlay playerNumber={currentPlayer} nextPlayerNumber={nextPlayer} accentColor={colors.coral} />
 
       <GameMenu
         visible={menuVisible}

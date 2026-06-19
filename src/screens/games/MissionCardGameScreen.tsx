@@ -9,6 +9,7 @@ import { HugeTurnDisplay } from '@/components/HugeTurnDisplay';
 import { PenaltyRevealOverlay } from '@/components/PenaltyRevealOverlay';
 import { PrimaryActionButton } from '@/components/PrimaryActionButton';
 import { Screen } from '@/components/Screen';
+import { TurnGateOverlay } from '@/components/TurnGateOverlay';
 import { MISSION_CARDS, type MissionCard } from '@/data/missionCards';
 import { usePenaltyReveal } from '@/hooks/usePenaltyReveal';
 import { resolveMissionTarget } from '@/services/gameEngine';
@@ -181,6 +182,8 @@ export function MissionCardGameScreen() {
 
         {canDrawCard ? <PrimaryActionButton title="카드 뽑기" onPress={drawCard} variant="yellow" /> : null}
       </View>
+
+      <TurnGateOverlay playerNumber={currentPlayer} nextPlayerNumber={nextPlayer} accentColor={colors.yellow} />
 
       <GameMenu
         visible={menuVisible}

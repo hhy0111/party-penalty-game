@@ -8,6 +8,7 @@ import { GameStage } from '@/components/GameStage';
 import { PenaltyRevealOverlay } from '@/components/PenaltyRevealOverlay';
 import { PrimaryActionButton } from '@/components/PrimaryActionButton';
 import { Screen } from '@/components/Screen';
+import { TurnGateOverlay } from '@/components/TurnGateOverlay';
 import { KING_COMMANDS, type KingCommand } from '@/data/kingCommands';
 import { usePenaltyReveal } from '@/hooks/usePenaltyReveal';
 import { getNextPlayerNumber, getPreviousPlayerNumber, pickRandomPlayer } from '@/services/gameEngine';
@@ -189,6 +190,8 @@ export function KingGameScreen() {
 
         {king === null ? <PrimaryActionButton title="왕 뽑기 시작" onPress={startDraw} variant="yellow" /> : null}
       </View>
+
+      <TurnGateOverlay playerNumber={currentPlayer} nextPlayerNumber={nextPlayer} accentColor={colors.yellow} turnKey={king ?? 'draw'} />
 
       <GameMenu
         visible={menuVisible}

@@ -8,6 +8,7 @@ import { ActionHint, ActionHitZone, ActionStage, type ActionFeedback } from '@/c
 import { PenaltyRevealOverlay } from '@/components/PenaltyRevealOverlay';
 import { PrimaryActionButton } from '@/components/PrimaryActionButton';
 import { Screen } from '@/components/Screen';
+import { TurnGateOverlay } from '@/components/TurnGateOverlay';
 import { releaseEffectSources } from '@/assets/releaseAssets';
 import { usePenaltyReveal } from '@/hooks/usePenaltyReveal';
 import { triggerWarning } from '@/services/hapticsService';
@@ -182,6 +183,8 @@ export function BarrelMonsterGameScreen() {
 
         </ActionStage>
       </View>
+
+      <TurnGateOverlay playerNumber={currentPlayer} nextPlayerNumber={nextPlayer} accentColor={colors.coral} />
 
       <GameMenu
         visible={menuVisible}

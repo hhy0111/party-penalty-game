@@ -8,6 +8,7 @@ import { HugeTurnDisplay } from '@/components/HugeTurnDisplay';
 import { PenaltyRevealOverlay } from '@/components/PenaltyRevealOverlay';
 import { PrimaryActionButton } from '@/components/PrimaryActionButton';
 import { Screen } from '@/components/Screen';
+import { TurnGateOverlay } from '@/components/TurnGateOverlay';
 import { releaseGameArtSources } from '@/assets/releaseAssets';
 import { usePenaltyReveal } from '@/hooks/usePenaltyReveal';
 import { useGameStore } from '@/store/gameStore';
@@ -175,6 +176,8 @@ export function RouletteGameScreen() {
           </View>
         </ActionStage>
       </View>
+
+      <TurnGateOverlay playerNumber={currentPlayer} nextPlayerNumber={nextPlayer} accentColor={colors.yellow} />
 
       <GameMenu
         visible={menuVisible}

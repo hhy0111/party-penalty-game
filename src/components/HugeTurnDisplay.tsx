@@ -18,22 +18,31 @@ export function HugeTurnDisplay({ label, playerNumber, accentColor = colors.mint
 
 const styles = StyleSheet.create({
   container: {
+    minHeight: 48,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
+    alignSelf: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+    backgroundColor: 'rgba(24,28,42,0.72)',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
   },
   label: {
-    color: colors.text,
-    fontSize: 22,
-    fontWeight: '700',
+    color: colors.mutedText,
+    fontSize: 14,
+    fontWeight: '800',
     letterSpacing: 0,
     textAlign: 'center',
   },
   playerNumber: {
-    fontSize: 96,
+    fontSize: 32,
     fontWeight: '900',
     letterSpacing: 0,
-    lineHeight: 108,
+    lineHeight: 38,
     textAlign: 'center',
   },
 });

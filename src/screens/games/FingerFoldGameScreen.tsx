@@ -8,6 +8,7 @@ import { HugeTurnDisplay } from '@/components/HugeTurnDisplay';
 import { PenaltyRevealOverlay } from '@/components/PenaltyRevealOverlay';
 import { PrimaryActionButton } from '@/components/PrimaryActionButton';
 import { Screen } from '@/components/Screen';
+import { TurnGateOverlay } from '@/components/TurnGateOverlay';
 import { FINGER_QUESTIONS } from '@/data/questions';
 import { usePenaltyReveal } from '@/hooks/usePenaltyReveal';
 import { useGameStore } from '@/store/gameStore';
@@ -120,6 +121,8 @@ export function FingerFoldGameScreen() {
 
         <PrimaryActionButton title="다음 질문" onPress={nextQuestion} variant="yellow" />
       </View>
+
+      <TurnGateOverlay playerNumber={currentPlayer} nextPlayerNumber={nextPlayer} accentColor={colors.mint} turnKey={questionIndex} />
 
       <GameMenu
         visible={menuVisible}

@@ -34,3 +34,5 @@ Rebuild the weak game interactions so the app no longer feels like tapping gener
 - 2026-06-19 user-simulation review recorded in `docs/user-test-feedback-2026-06-19.md`.
 - Fixed web preview breakage caused by native AdMob imports by splitting web fallback and Android/iOS implementations.
 - Added `docs/ad-monetization-plan.md`, centralized banner/rewarded ad policy, and kept participant reset/settings paths available from the ad break.
+- Added a full-screen translucent turn gate overlay across every game so the next player number is shown directly before play resumes.
+- Compacted the gameplay header/current-turn chip so the game object stays visually dominant.

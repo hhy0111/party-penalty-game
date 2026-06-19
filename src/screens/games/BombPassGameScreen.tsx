@@ -8,6 +8,7 @@ import { PenaltyRevealOverlay } from '@/components/PenaltyRevealOverlay';
 import { PrimaryActionButton } from '@/components/PrimaryActionButton';
 import { HugeTurnDisplay } from '@/components/HugeTurnDisplay';
 import { Screen } from '@/components/Screen';
+import { TurnGateOverlay } from '@/components/TurnGateOverlay';
 import { releaseGameArtSources } from '@/assets/releaseAssets';
 import { usePenaltyReveal } from '@/hooks/usePenaltyReveal';
 import { triggerWarning } from '@/services/hapticsService';
@@ -111,6 +112,8 @@ export function BombPassGameScreen() {
           </ActionHitZone>
         </ActionStage>
       </View>
+
+      <TurnGateOverlay playerNumber={currentPlayer} nextPlayerNumber={nextPlayer} accentColor={colors.coral} />
 
       <GameMenu
         visible={menuVisible}
