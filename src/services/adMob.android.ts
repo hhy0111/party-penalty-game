@@ -19,6 +19,11 @@ const TEST_AD_UNIT_IDS: Record<AdKind, { android: string; ios: string }> = {
   },
 };
 
+const RELEASE_ANDROID_AD_UNIT_IDS: Record<AdKind, string> = {
+  banner: 'ca-app-pub-4402708884038037/2310554869',
+  rewarded: 'ca-app-pub-4402708884038037/8065178497',
+};
+
 const AD_ENV_KEYS: Record<AdKind, string> = {
   banner: 'EXPO_PUBLIC_ADMOB_BANNER_AD_UNIT_ID',
   rewarded: 'EXPO_PUBLIC_ADMOB_REWARDED_AD_UNIT_ID',
@@ -45,6 +50,10 @@ export function getAdUnitId(kind: AdKind): string {
   const envValue = getEnvValue(AD_ENV_KEYS[kind]);
   if (envValue) {
     return envValue;
+  }
+
+  if (!__DEV__) {
+    return RELEASE_ANDROID_AD_UNIT_IDS[kind];
   }
 
   return TEST_AD_UNIT_IDS[kind].android;

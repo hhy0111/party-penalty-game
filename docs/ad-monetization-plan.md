@@ -28,11 +28,16 @@ The app reads production AdMob unit IDs from:
 - `EXPO_PUBLIC_ADMOB_BANNER_AD_UNIT_ID`
 - `EXPO_PUBLIC_ADMOB_REWARDED_AD_UNIT_ID`
 
-If those values are missing, Google test ad unit IDs are used.
+For Android release builds, the default production IDs are:
+
+- App ID: `ca-app-pub-4402708884038037~6568529927`
+- Banner: `ca-app-pub-4402708884038037/2310554869`
+- Rewarded: `ca-app-pub-4402708884038037/8065178497`
+
+If environment values are missing during development or tests, Google test ad unit IDs are used.
 
 ## Current Implementation
 
 - Web preview uses a safe simulated ad fallback.
 - Android and iOS load `react-native-google-mobile-ads` from platform-specific files.
 - Settings keeps the ad-removal purchase area as a placeholder for a later in-app purchase pass.
-

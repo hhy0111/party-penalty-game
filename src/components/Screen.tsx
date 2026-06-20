@@ -5,6 +5,7 @@ import { releaseBackgroundSources, type ReleaseBackgroundVariant } from '@/asset
 import { colors, spacing } from '@/theme/theme';
 
 type ScreenBackgroundVariant = ReleaseBackgroundVariant;
+const PHONE_APP_MAX_WIDTH = 390;
 
 type ScreenProps = PropsWithChildren<{
   withPadding?: boolean;
@@ -22,7 +23,7 @@ export function Screen({ children, withPadding = true, backgroundVariant = 'main
         testID={`screen-background-${backgroundVariant}`}
       >
         <View pointerEvents="none" style={styles.dim} />
-        <View style={styles.content}>{children}</View>
+        <View testID="screen-content" style={styles.content}>{children}</View>
       </ImageBackground>
     </SafeAreaView>
   );
@@ -46,7 +47,7 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     width: '100%',
-    maxWidth: 520,
+    maxWidth: PHONE_APP_MAX_WIDTH,
     alignSelf: 'center',
   },
 });

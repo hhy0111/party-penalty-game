@@ -40,6 +40,18 @@ test('Screen renders the selected generated background image', () => {
   expect(getByText('현재 차례')).toBeTruthy();
 });
 
+test('Screen constrains the app frame to phone width in wide previews', () => {
+  const { getByTestId } = render(
+    <Screen>
+      <HugeTurnDisplay label="현재 차례" playerNumber={1} />
+    </Screen>,
+  );
+
+  const contentStyle = StyleSheet.flatten(getByTestId('screen-content').props.style);
+
+  expect(contentStyle.maxWidth).toBe(390);
+});
+
 test('PenaltyScoreboard renders all penalty counts', () => {
   const { getByText } = render(<PenaltyScoreboard counts={{ 1: 1, 2: 0, 3: 2 }} />);
 
